@@ -22,7 +22,7 @@ import { readFile } from "fs/promises";
 import { sessionFileFor, readAfter, readTail, utf8 } from "./session.js";
 import { FeedSource, allSessions, targetSession, machineOf, liveState } from "./snapshot.js";
 import { createFeed, ingest, hideThinkingFrom, hasTranscript } from "./feed.js";
-import { palette, sans, R } from "./tokens.js";
+import { palette, sans, R, isDark } from "./tokens.js";
 import { header, entries, entry, lane, stateLabel, askCard, askOptions, composer, icon, PERM, ELSEWHERE } from "./ui.js";
 import { sendAction, errorText, safeKeys, terminalFree, tuiCommand, showTerminal, confirm, confirmed, readSnapshot } from "./actions.js";
 import { BitMascot } from "./bit-view.js";
@@ -940,7 +940,7 @@ export default class GentleChat extends View {
     const from = Math.max(0, list.length - this.limit);
     const rows = [];
     if (from > 0 || this.start > 0) {
-      rows.push(div().flex_none().self_center().child(div().id("earlier").px(10).py(3).rounded(R.inner).text_size(12).text_color(p.muted)
+      rows.push(div().flex_none().self_center().child(div().id("earlier").px(10).py(3).rounded(R.inner).text_size(13).text_color(p.muted)
         .cursor_pointer().hover((s) => s.bg(p.selected))
         .on_click((_e, cx) => this.earlier(from, cx))
         .child(from > 0 ? `Show earlier (${from} ${from === 1 ? "message" : "messages"})` : "Show earlier messages")));
@@ -959,8 +959,8 @@ export default class GentleChat extends View {
     if ((this.foreign || this.readFailed) && rows.length > 0) {
       const [title, about] = this.foreign ? this.foreignText() : READ_FAILED;
       rows.push(lane(v_flex().id("foreign").flex_none().self_center().items_center().px(28).py(24).gap(4)
-        .child(div().text_size(14).font_semibold().text_color(p.text).child(title))
-        .child(div().text_size(12.5).text_color(p.muted).text_center().child(about))));
+        .child(div().text_size(15).font_medium().text_color(p.text).child(title))
+        .child(div().text_size(13).text_color(p.muted).text_center().child(about))));
     }
     const empty = !rows.length;
     // Pinned to the newest entry: new items pin it, scrolling up unpins it. scroll_to_item
@@ -976,7 +976,7 @@ export default class GentleChat extends View {
     }
     rows.push(div().id("log-end").flex_none().w_full().h(1));
 
-    return v_flex().id("root").size_full().min_h(0).bg(p.background).text_color(p.text).text_size(13).line_height(1.5)
+    return v_flex().id("root").size_full().min_h(0).bg(p.background).text_color(p.text).text_size(14).line_height(1.5)
       .font_family(sans()).rounded(R.window - 1)
       .key_context("GentleChat").track_focus(this.focus)
       .on_key_down((e, cx) => this.key(e, cx))
@@ -1024,8 +1024,10 @@ export default class GentleChat extends View {
     const [title, about] = this.emptyText();
     return v_flex().id("log").flex_1().min_h(0).items_center().justify_center().gap(6).px(28).pb(40)
       .on_mouse_down("left", () => this.focus.focus())
-      .child(icon("mark", 26).text_color(p.faint).mb(4))
-      .child(div().text_size(14).font_semibold().text_color(p.text).child(title))
-      .child(div().text_size(12.5).text_color(p.muted).text_center().child(about));
+      .child(div().relative().flex_none().h(40).w(224).mb(12)
+        .child(icon("logo-symbol").absolute().top(0).left(0).size_full().text_color(isDark() ? "#ecebe2" : "#131313"))
+        .child(icon("logo-word").absolute().top(0).left(0).size_full().text_color(isDark() ? "#ecebe2" : "#131313")))
+      .child(div().text_size(15).font_medium().text_color(p.text).child(title))
+      .child(div().text_size(13).text_color(p.muted).text_center().child(about));
   }
 }

@@ -17,53 +17,57 @@ import { div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { theme, fonts, settings } from "herdr";
 
-// The artboard palette (01-inspector.html :root, lines 15-31): the dark appearance.
+// BuilderBot Cloud palette, dark (design "Nueva sesión", `.s.dk`): GitHub-dark neutrals, magenta CTA
+// fill (#db2777) and the on-dark magenta text (#f778ba).
 export const HEX = {
-  canvas: "#060407", // --canvas → canvas (behind cards) and background (inside the centre card)
-  chrome: "#100A0F", // --chrome → chrome
-  surface: "#20161e", // --surface → surface
-  raised: "#241822", // --raised → raised
-  user: "#2A1523", // --user (no role)
-  selected: "#28121E", // --selected → selected / hover
-  line: "#2A1720", // --line → border
-  lineStrong: "#563040", // --line-strong → input
-  text: "#f6eff3", // --text → foreground
-  muted: "#a78e9b", // --muted → muted
-  faint: "#76616b", // --faint → dim
-  accent: "#f095c8", // --accent → accent
-  accentSoft: "#ffb1dd", // --accent-soft (no role)
-  ok: "#b4e7c7", // --ok → done
-  warn: "#e0c27a", // --warn → blocked
-  err: "#ff718f", // --err (no role)
-  info: "#a9c7ee", // --info → working
-  onAccent: "#1a1218", // .btn.primary color → accent_foreground
-  btnLine: "#ffffff17", // .btn border (no role)
+  canvas: "#0d1117",
+  chrome: "#161b22",
+  surface: "#1c2128",
+  raised: "#21262d",
+  user: "#21262d", // no role
+  selected: "#21262d",
+  line: "#30363d",
+  lineStrong: "#484f58",
+  text: "#e6edf3",
+  muted: "#b1bac4",
+  faint: "#8b949e",
+  accent: "#f778ba",
+  accentSoft: "#f778ba", // no role
+  cta: "#db2777",
+  onCta: "#ffffff",
+  ok: "#3fb950",
+  warn: "#d29922",
+  err: "#ff7b72", // no role
+  info: "#58a6ff",
+  onAccent: "#0d1117",
+  btnLine: "#30363d", // no role
 };
 const DARK = HEX;
 
-// The light palette (S14), in the same names: derived from design/system.md (no light artboard),
-// every text colour WCAG AA on canvas, chrome and selected (herdr/FIDELITY-light.md). Mirrors
-// herdr/themes/gentle-shell-light.json `colors`.
+// BuilderBot Cloud palette, light (design "Nueva sesión", `.s.lt`): white cards on a #fbfbfc canvas,
+// #e8eaed hairlines, #111827 ink and magenta reserved for CTAs and the active marker.
 export const HEX_LIGHT = {
-  canvas: "#fbf7f9",
-  chrome: "#f4ecf0",
-  surface: "#efe6eb",
-  raised: "#eadfe5",
-  user: "#f8e6ef",
-  selected: "#f9e1ee",
-  line: "#eadbe3",
-  lineStrong: "#cdb3c1",
-  text: "#1a1218",
-  muted: "#5f4a56",
-  faint: "#86707c",
-  accent: "#be1d7d",
-  accentSoft: "#9c1867",
-  ok: "#1d6b43",
-  warn: "#7f5300",
-  err: "#b3203f",
-  info: "#22589c",
+  canvas: "#fbfbfc",
+  chrome: "#ffffff",
+  surface: "#f7f8f9",
+  raised: "#f3f4f6",
+  user: "#f3f4f6",
+  selected: "#f3f4f6",
+  line: "#e8eaed",
+  lineStrong: "#d5d8dc",
+  text: "#111827",
+  muted: "#4b5058",
+  faint: "#636874",
+  accent: "#be185d",
+  accentSoft: "#831843",
+  cta: "#db2777",
+  onCta: "#ffffff",
+  ok: "#15803d",
+  warn: "#b45309",
+  err: "#dc2626",
+  info: "#2563eb",
   onAccent: "#ffffff",
-  btnLine: "#1a12181f",
+  btnLine: "#e5e7eb",
 };
 
 // Whether Herdr shows the dark appearance now (settings().dark); dark when it does not say.
@@ -71,11 +75,10 @@ export function isDark() {
   try { return settings()?.dark !== false; } catch { return true; }
 }
 
-// Fonts: the --sans / --mono stacks (01-inspector.html lines 32-33); the first installed family
-// wins, as in CSS (same stacks as herdr/mods/gentle-chat/tokens.js). Inter is not installed on the
-// reference machine, so the artboard renders in the system UI font: GPUI's ".SystemUIFont".
-const SANS_STACK = ["Inter", "SF Pro Text", "SF Pro", ".SystemUIFont"];
-const MONO_STACK = ["IosevkaTerm NF", "Iosevka Term", "JetBrains Mono", "SF Mono", "Menlo"];
+// Fonts: BuilderBot Cloud's stacks (Cal Sans UI for UI, Geist Mono for code and eyebrows). Native
+// windows only see installed families, so the static Cal Sans UI / Geist Mono cuts must be installed.
+const SANS_STACK = ["Cal Sans UI", "Plus Jakarta Sans", "SF Pro Text", "SF Pro", ".SystemUIFont"];
+const MONO_STACK = ["Geist Mono", "JetBrains Mono", "SF Mono", "Menlo"];
 function pick(stack) {
   let installed;
   try { installed = new Set(fonts()); } catch { installed = new Set(); }
@@ -114,6 +117,8 @@ export function tokens() {
     accent: t.accent ?? HEX.accent,
     accentSoft: HEX.accentSoft,
     onAccent: t.accent_foreground ?? HEX.onAccent,
+    cta: t.solid ?? HEX.cta,
+    onCta: t.solid_foreground ?? HEX.onCta,
     ok: t.done ?? HEX.ok,
     warn: t.blocked ?? HEX.warn,
     err: HEX.err,
@@ -124,9 +129,9 @@ export function tokens() {
 
 // ---- Pieces ----------------------------------------------------------------------------------
 
-// .eyebrow: 600 11px/1.4 mono, uppercase, muted (letter-spacing .1em: GPUI has none).
+// .eyebrow: 400 11px/1.4 Geist Mono, uppercase, muted (letter-spacing .12em: GPUI has none).
 export function eyebrow(c, text, color) {
-  return div().font_family(c.mono).font_weight(600).text_size(11).line_height("15.4px").text_color(color ?? c.muted).child(String(text).toUpperCase());
+  return div().font_family(c.mono).font_weight(400).text_size(12).line_height("15.4px").text_color(color ?? c.faint).child(String(text).toUpperCase());
 }
 
 // .state: a 7px dot (idle: a 5px ring, queue: a dashed ring) and a 12px label in the state colour.
@@ -142,7 +147,7 @@ export function stateDot(c, kind) {
   return div().size(7).flex_none().rounded(4).bg(color);
 }
 export function state(c, kind, label, extra) {
-  let el = h_flex().gap(6).items_center().flex_none().whitespace_nowrap().text_size(12).line_height("18px")
+  let el = h_flex().gap(6).items_center().flex_none().whitespace_nowrap().text_size(13).line_height("18px")
     .text_color(c[STATE_COLOR[kind] ?? "muted"]).child(stateDot(c, kind));
   if (label) el = el.child(String(label));
   if (extra) el = el.child(extra);
@@ -160,9 +165,9 @@ export function bar(c, pct, tone) {
 // .danger: hover goes err. `icon`: an svg path drawn at 13px before the label.
 export function btn(c, id, label, opts = {}) {
   const { primary, danger, icon, onClick } = opts;
-  let el = h_flex().id(id).flex_none().gap(6).items_center().px(10).py(5).rounded(8).border(1).text_size(12).line_height("18px").whitespace_nowrap().cursor_pointer();
-  if (primary) el = el.bg(c.accent).border_color(c.accent).text_color(c.onAccent).font_weight(600);
-  else el = el.border_color(c.btnLine).text_color(c.muted).hover((s) => (danger ? s.border_color(c.err).text_color(c.err) : s.border_color(c.accent).text_color(c.accentSoft)));
+  let el = h_flex().id(id).flex_none().gap(6).items_center().px(10).py(5).rounded(8).border(1).text_size(14).line_height("18px").font_weight(500).whitespace_nowrap().cursor_pointer();
+  if (primary) el = el.bg(c.cta).border_color(c.cta).text_color(c.onCta).hover((s) => s.opacity(0.9));
+  else el = el.bg(c.chrome).border_color(c.btnLine).text_color(c.text).hover((s) => (danger ? s.border_color(c.err).text_color(c.err) : s.border_color(c.lineStrong).bg(c.surface)));
   if (icon) el = el.child(svg(icon).size(13).flex_none());
   el = el.child(String(label));
   if (onClick) el = el.on_click(onClick);
@@ -172,7 +177,7 @@ export function btn(c, id, label, opts = {}) {
 // kbd: 0 5px, 1px line-strong border, radius 5, 11px muted mono. An inline box is as tall as
 // the font's content area: 13.5 + 2 × 1 = 15.5 (measured in the render).
 export function kbd(c, text) {
-  return div().flex_none().px(5).rounded(5).border(1).border_color(c.lineStrong).font_family(c.mono).text_size(11).line_height("13.5px").text_color(c.muted).child(text);
+  return div().flex_none().px(5).rounded(5).border(1).border_color(c.lineStrong).font_family(c.mono).text_size(12).line_height("13.5px").text_color(c.muted).child(text);
 }
 
 // A session's kind (snapshot.js SESSION_KINDS: Herdr, TUI) as a small labelled badge: its own icon
@@ -186,7 +191,7 @@ export function kindBadge(c, kind, mod, machine) {
   const label = kind.kind === "remote" && machine ? machine : kind.label;
   const remote = kind.kind === "remote";
   return h_flex().flex_none().h(17).px(5).gap(4).items_center().rounded(5).border(1).border_color(c.lineStrong)
-    .font_family(c.mono).font_weight(600).text_size(10.5).line_height("13.5px").text_color(tone)
+    .font_family(c.mono).font_weight(500).text_size(11).line_height("13.5px").text_color(tone)
     .when(remote, (el) => el.max_w(120).overflow_hidden())
     .tooltip(remote && machine ? `${kind.about} (${machine})` : kind.about)
     .child(svg(`mods/${mod}/icons/${kind.icon}.svg`).size(11).flex_none())

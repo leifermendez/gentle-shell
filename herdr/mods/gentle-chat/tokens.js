@@ -17,70 +17,64 @@
 
 import { fonts, settings } from "herdr";
 
-// name: [artboard hex, Herdr theme role or null, artboard source]
+// name: [BuilderBot Cloud dark hex, Herdr theme role or null, source]
 const TOKENS = {
-  // The artboard paints both with --canvas (l.15): the window behind the cards (Herdr `canvas`)
-  // and the centre card itself (.views l.258, Herdr `background` = the terminals' cards). Inside
-  // the chat, every var(--canvas) is the card surface, so gentle-chat uses `background`.
-  canvas: ["#060407", "canvas", "--canvas (Gentleman-Cute bg) l.15, behind the cards"],
-  background: ["#060407", "background", "--canvas on .views l.258, the centre card surface"],
-  chrome: ["#100A0F", "chrome", "--chrome (bgPanel) l.16"],
-  surface: ["#20161e", "surface", "--surface (system.md --surface) l.17"],
-  raised: ["#241822", "raised", "--raised (system.md --surface-1) l.18"],
-  user: ["#2A1523", null, "--user (userMessageBg) l.19"],
-  selected: ["#28121E", "selected", "--selected (selection) l.20"],
-  hover: ["#28121E", "hover", "--selected is also the hover fill l.20"],
-  line: ["#2A1720", "border", "--line (borderSubtle) l.21"],
-  lineStrong: ["#563040", "input", "--line-strong (border) l.22"],
-  text: ["#f6eff3", "foreground", "--text l.23"],
-  muted: ["#a78e9b", "muted", "--muted l.24"],
-  faint: ["#76616b", "dim", "--faint l.25"],
-  accent: ["#f095c8", "accent", "--accent l.26"],
-  accentSoft: ["#ffb1dd", null, "--accent-soft l.27"],
-  ok: ["#b4e7c7", "done", "--ok l.28"],
-  warn: ["#e0c27a", "blocked", "--warn l.29"],
-  err: ["#ff718f", null, "--err l.30"],
-  info: ["#a9c7ee", "working", "--info l.31"],
-  onAccent: ["#1a1218", null, ".btn.primary / .send text l.94, l.183"],
-  btnLine: ["#ffffff17", null, ".btn border l.92"],
+  canvas: ["#0d1117", "canvas", "window canvas"],
+  background: ["#161b22", "background", "centre card"],
+  chrome: ["#161b22", "chrome", "sidebar, tabs, status bar"],
+  surface: ["#1c2128", "surface", "inset fills"],
+  raised: ["#21262d", "raised", "menus, chips"],
+  user: ["#21262d", null, "user bubble"],
+  selected: ["#21262d", "selected", "selected row"],
+  hover: ["#1c2128", "hover", "hover fill"],
+  line: ["#30363d", "border", "hairline"],
+  lineStrong: ["#484f58", "input", "input and button border"],
+  text: ["#e6edf3", "foreground", "ink"],
+  muted: ["#b1bac4", "muted", "secondary text"],
+  faint: ["#8b949e", "dim", "tertiary text"],
+  accent: ["#f778ba", "accent", "magenta text"],
+  accentSoft: ["#f778ba", null, "magenta hover text"],
+  cta: ["#db2777", "solid", "primary fill"],
+  onCta: ["#ffffff", "solid_foreground", "text on the primary fill"],
+  ok: ["#3fb950", "done", "githubDark-success"],
+  warn: ["#d29922", "blocked", "githubDark-warning"],
+  err: ["#ff7b72", null, "githubDark-danger"],
+  info: ["#58a6ff", "working", "githubDark-accent"],
+  onAccent: ["#0d1117", null, "text on the accent"],
+  btnLine: ["#30363d", null, ".btn border"],
 };
 
-// What the layout's root `"colors"` sets so every role above shows the artboard value (T6).
-// `popover` (menus) and the primary button roles have no token of their own here but the
-// artboard fixes them too (l.107, l.94).
 export const LAYOUT_COLORS = {
   ...Object.fromEntries(Object.values(TOKENS).filter(([, role]) => role).map(([hex, role]) => [role, hex])),
-  popover: "#241822",
-  accent_foreground: "#1a1218",
-  solid: "#f095c8",
-  solid_foreground: "#1a1218",
+  popover: "#161b22",
+  accent_foreground: "#0d1117",
 };
 
-// The light appearance (S14): the same names, derived from design/system.md (no light artboard;
-// herdr/FIDELITY-light.md has every value and its WCAG contrast). Same values as
-// herdr/mods/gentle-tokens/tokens.js HEX_LIGHT.
+// BuilderBot Cloud light palette; mirrors herdr/themes/gentle-shell-light.json `colors`.
 const LIGHT = {
-  canvas: "#fbf7f9",
-  background: "#fbf7f9",
-  chrome: "#f4ecf0",
-  surface: "#efe6eb",
-  raised: "#eadfe5",
-  user: "#f8e6ef",
-  selected: "#f9e1ee",
-  hover: "#f9e1ee",
-  line: "#eadbe3",
-  lineStrong: "#cdb3c1",
-  text: "#1a1218",
-  muted: "#5f4a56",
-  faint: "#86707c",
-  accent: "#be1d7d",
-  accentSoft: "#9c1867",
-  ok: "#1d6b43",
-  warn: "#7f5300",
-  err: "#b3203f",
-  info: "#22589c",
+  canvas: "#fbfbfc",
+  background: "#ffffff",
+  chrome: "#ffffff",
+  surface: "#f7f8f9",
+  raised: "#f3f4f6",
+  user: "#f3f4f6",
+  selected: "#f3f4f6",
+  hover: "#f7f8f9",
+  line: "#e8eaed",
+  lineStrong: "#d5d8dc",
+  text: "#111827",
+  muted: "#4b5058",
+  faint: "#636874",
+  accent: "#be185d",
+  accentSoft: "#831843",
+  cta: "#db2777",
+  onCta: "#ffffff",
+  ok: "#15803d",
+  warn: "#b45309",
+  err: "#dc2626",
+  info: "#2563eb",
   onAccent: "#ffffff",
-  btnLine: "#1a12181f",
+  btnLine: "#e5e7eb",
 };
 
 // What herdr/themes/gentle-shell-light.json `colors` sets (the light LAYOUT_COLORS).
@@ -88,10 +82,8 @@ export const LIGHT_COLORS = {
   ...Object.fromEntries(Object.entries(TOKENS).filter(([, [, role]]) => role).map(([name, [, role]]) => [role, LIGHT[name]])),
   popover: "#ffffff",
   accent_foreground: "#ffffff",
-  solid: "#be1d7d",
-  solid_foreground: "#ffffff",
-  idle: "#5f4a56",
-  selection: "#be1d7d33",
+  idle: "#636874",
+  selection: "#db277726",
 };
 
 const isColor = (v) => typeof v === "string" && /^#[0-9a-fA-F]{3,8}$/.test(v);
@@ -120,9 +112,10 @@ export function alpha(color, a) {
   return six + Math.round(Math.max(0, Math.min(1, a)) * 255).toString(16).padStart(2, "0");
 }
 
-// Type: --sans / --mono stacks (l.32-33). The first installed family wins, like CSS.
-const SANS = ["Inter", "SF Pro Text", "SF Pro", ".SystemUIFont"];
-const MONO = ["IosevkaTerm NF", "Iosevka Term", "JetBrains Mono", "SF Mono", "Menlo"];
+// Type: BuilderBot Cloud's stacks; the first installed family wins, like CSS. Native windows only
+// see installed families, so the static Cal Sans UI / Geist Mono cuts must be installed.
+const SANS = ["Cal Sans UI", "Plus Jakarta Sans", "SF Pro Text", "SF Pro", ".SystemUIFont"];
+const MONO = ["Geist Mono", "JetBrains Mono", "SF Mono", "Menlo"];
 let installed = null;
 function pick(stack) {
   if (!installed) {

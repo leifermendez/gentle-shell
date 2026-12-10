@@ -30,7 +30,7 @@ const num = (text, color) => div().font_family(mono()).when(Boolean(color), (el)
 // kbd (l.47): 0 5px, 1px line-strong, radius 5, muted 11px mono. An inline box is as tall as
 // the font's content area, not the line: 13.5 + 2 × 1 = 15.5 (measured in the render).
 const kbd = (p, text) => div().flex_none().px(5).border(1).border_color(p.lineStrong).rounded(R.kbd).text_color(p.muted)
-  .text_size(11).line_height("13.5px").font_family(mono()).child(text);
+  .text_size(12).line_height("13.5px").font_family(mono()).child(text);
 
 // pi titles its terminal "π - <folder>": the name without the prefix.
 export const sessionTitle = (title) => String(title ?? "").replace(/^\s*π\s*[-–—·:]?\s*/u, "").trim();
@@ -49,14 +49,15 @@ export function stateLabel(p, kind, label) {
   } else dot = dot.w(7).h(7).bg(color);
   // No pulse on a working dot (S13, herdr/PERF.md): a native loop redraws the whole window every
   // frame for as long as it is drawn (≈40 % CPU while a session works). The word says it.
-  return h_flex().gap(6).items_center().text_size(12).whitespace_nowrap().text_color(color).child(dot).child(label);
+  return h_flex().gap(6).items_center().text_size(13).whitespace_nowrap().text_color(color).child(dot).child(label);
 }
 
-// .btn (l.92-95): 5px 10px, radius 8, 1px #ffffff17, muted 12px; hover accent border.
+// .btn: BuilderBot secondary button: 5px 10px, radius 8, gray-200 border on the chrome fill,
+// medium text; hover strengthens the border.
 function btn(p, id, label, { danger = false, tip = null, onClick = null, iconName = null } = {}) {
-  return h_flex().id(id).flex_none().items_center().gap(6).px(10).py(5).rounded(R.sm).border(1).border_color(p.btnLine)
-    .text_size(12).text_color(p.muted).whitespace_nowrap().cursor_pointer()
-    .hover((s) => (danger ? s.border_color(p.err).text_color(p.err) : s.border_color(p.accent).text_color(p.accentSoft)))
+  return h_flex().id(id).flex_none().items_center().gap(6).px(10).py(5).rounded(R.sm).border(1).border_color(p.btnLine).bg(p.chrome)
+    .text_size(14).font_weight(500).text_color(p.text).whitespace_nowrap().cursor_pointer()
+    .hover((s) => (danger ? s.border_color(p.err).text_color(p.err) : s.border_color(p.lineStrong).bg(p.surface)))
     .when(Boolean(tip), (el) => el.tooltip(tip))
     .when(Boolean(onClick), (el) => el.on_click(onClick))
     .when(Boolean(iconName), (el) => el.child(icon(iconName, 13)))
@@ -107,7 +108,7 @@ export function header(v, p) {
   const shownLive = !roomy ? null : live && live.status !== "idle" ? live : herdrWorking ? { status: "working", label: "Working" } : null;
   const row1 = h_flex().min_h(30).items_center().justify_between().gap(16).min_w(0).overflow_hidden()
     .child(h_flex().flex_1().min_w(v.elsewhere() ? 150 : 0).gap(8).items_center()
-      .child(div().id("title").min_w(0).truncate().text_size(14).font_semibold()
+      .child(div().id("title").min_w(0).truncate().text_size(15).font_medium()
         .tooltip(v.address ? `${v.address}${v.file ? ` · ${v.file}` : ""}` : v.file ? `${ELSEWHERE} · ${v.file}` : "No Gentle Shell session")
         .child(title))
       .when(Boolean(v.key), (el) => el.child(machineOf(v.address)
@@ -132,7 +133,7 @@ function viewSwitch(v, p) {
   const showing = v.showing();
   const seg = (id, iconName, label, active, onClick) => h_flex().id(id).items_center().gap(6).px(9).py(2).rounded(R.inner)
     .border(1).border_color(active ? p.lineStrong : CLEAR).when(active, (el) => el.bg(p.selected))
-    .text_size(12).text_color(active ? p.text : p.muted).cursor_pointer().hover((st) => st.text_color(p.text))
+    .text_size(13).text_color(active ? p.text : p.muted).cursor_pointer().hover((st) => st.text_color(p.text))
     .on_click(onClick).child(icon(iconName, 13)).child(label);
   return h_flex().flex_none().p(2).gap(2).border(1).border_color(p.lineStrong).rounded(R.sm)
     .child(seg("sw-chat", "chat", "Chat", showing, (_e, cx) => v.go("chat", cx)))
@@ -149,7 +150,7 @@ const sessionCost = (n) => { const v = Number(n); return Number.isFinite(v) ? `$
 export function kindBadge(p, kind, machine) {
   const remote = kind.kind === "remote";
   return h_flex().id("kind").flex_none().h(17).px(5).gap(4).items_center().rounded(R.kbd).border(1).border_color(p.lineStrong)
-    .font_family(mono()).font_semibold().text_size(10.5).line_height(1.25).text_color(kind.kind === "herdr" ? p.info : remote ? p.warn : p.accentSoft)
+    .font_family(mono()).font_medium().text_size(11).line_height(1.25).text_color(kind.kind === "herdr" ? p.info : remote ? p.warn : p.accentSoft)
     .when(remote, (el) => el.max_w(120).overflow_hidden())
     .tooltip(remote && machine ? `${kind.about} (${machine})` : kind.about)
     .child(icon(kind.icon, 11).flex_none())
@@ -163,7 +164,7 @@ function elsewhere(v, p) {
   const where = id?.herdr?.paneId ? `Herdr ${id.herdr.paneId}` : id?.pid ? `pid ${id.pid}` : null;
   // It gives way to the session's name: the words truncate, the icon stays.
   return h_flex().id("sw-elsewhere").min_w(0).flex_shrink_1().items_center().gap(6).px(9).py(4).border(1).border_color(p.line).rounded(R.sm)
-    .text_size(12).text_color(p.muted)
+    .text_size(13).text_color(p.muted)
     .tooltip(`${ELSEWHERE}${where ? ` (${where})` : ""}: answer its prompts and run /commands there. Messages, answers, Stop and modes work from here.`)
     // A narrow header says it in two words (the tooltip keeps the whole sentence).
     .child(icon("term", 13).flex_none()).child(div().min_w(0).truncate().child((v.headW ?? Infinity) < 760 ? "Other terminal" : ELSEWHERE));
@@ -185,7 +186,7 @@ function crumbs(v, p) {
   const parts = [icon("folder", 13), give(projectEl)];
   if (pr?.branch && wide) parts.push(sep("/"), icon("branch", 13), give(div().child(pr.branch), 3));
   if (Number.isInteger(pr?.dirty) && wide) parts.push(sep("·"), div().flex_none().child(pr.dirty === 0 ? "clean" : `${pr.dirty} changed`));
-  return h_flex().mt(1).min_w(0).overflow_hidden().items_center().gap(6).text_size(12).text_color(p.muted).whitespace_nowrap()
+  return h_flex().mt(1).min_w(0).overflow_hidden().items_center().gap(6).text_size(13).text_color(p.muted).whitespace_nowrap()
     .children(parts);
 }
 
@@ -244,7 +245,7 @@ function facts(v, p) {
   const drop = new Set();
   const compactModel = 14 + 8 + textW("Model") + 6 + 13;
   for (const k of ["persona", "ctx", "model", "cost"]) if (need > room) { drop.add(k); need -= est[k] - (k === "model" ? compactModel : 0); }
-  return h_flex().flex_none().items_center().gap(14).text_size(12)
+  return h_flex().flex_none().items_center().gap(14).text_size(13)
     .child(modelFact(drop.has("model")))
     .when(!drop.has("persona"), (el) => el.child(personaFact))
     .when(!drop.has("ctx"), (el) => el.child(ctxFact))
@@ -264,7 +265,7 @@ function permission(v, p) {
   const perm = v.snap?.permission;
   const cur = PERM.find((m) => m.mode === perm?.mode);
   const yolo = Boolean(perm?.yolo);
-  const pill = h_flex().id("perm").items_center().gap(6).px(9).py(3).rounded_full().border(1).text_size(12).whitespace_nowrap()
+  const pill = h_flex().id("perm").items_center().gap(6).px(9).py(3).rounded_full().border(1).text_size(13).whitespace_nowrap()
     .cursor_pointer()
     .when(v.busy === "perm", (el) => el.opacity(0.6))
     .border_color(yolo ? alpha(p.warn, 0x99 / 255) : p.lineStrong)
@@ -281,8 +282,8 @@ function permission(v, p) {
       .child(div().w(18).h(18).flex_none().items_center().justify_center().flex()
         .when(on, (el) => el.child(icon("check", 13).text_color(p.accent))))
       .child(v_flex().flex_1().min_w(0).gap(2)
-        .child(div().font_semibold().text_size(13).text_color(color).child(m.label))
-        .child(div().text_size(12).text_color(p.muted).child(m.about)));
+        .child(div().font_medium().text_size(14).text_color(color).child(m.label))
+        .child(div().text_size(13).text_color(p.muted).child(m.about)));
   };
   const menu = v_flex().mt(6).w(330).p(6).bg(p.raised).border(1).border_color(p.lineStrong).rounded(R.md).shadow_lg()
     .text_color(p.text).children(PERM.map(item));
@@ -304,7 +305,7 @@ function profileMenu(v, p, trigger) {
   const items = (Array.isArray(list?.items) ? list.items : []).slice().sort((a, b) => (b.name === active) - (a.name === active));
   const shown = items.find((i) => i.name === v.profAt) ?? items.find((i) => i.name === active) ?? items[0] ?? null;
   const tag = (text, color) => div().flex_none().px(5).rounded(R.kbd).border(1).border_color(p.lineStrong)
-    .font_family(mono()).text_size(10.5).line_height("14px").text_color(color ?? p.muted).child(text);
+    .font_family(mono()).text_size(11).line_height("14px").text_color(color ?? p.muted).child(text);
   const about = (i) => [`${i.roles.length}${i.truncated ? "+" : ""} ${i.roles.length === 1 ? "role" : "roles"}`, i.tier, i.mode && i.mode !== "organic" ? i.mode : null]
     .filter(Boolean).join(" · ");
   const item = (i) => {
@@ -319,43 +320,43 @@ function profileMenu(v, p, trigger) {
         .when(on, (el) => el.child(icon("check", 13).text_color(p.accent))))
       .child(v_flex().flex_1().min_w(0).gap(2)
         .child(h_flex().gap(6).items_center()
-          .child(div().font_semibold().text_size(13).text_color(p.text).truncate().child(i.name))
+          .child(div().font_medium().text_size(14).text_color(p.text).truncate().child(i.name))
           .when(list?.default === i.name, (el) => el.child(tag("default"))))
-        .child(div().text_size(12).text_color(p.muted).child(about(i))));
+        .child(div().text_size(13).text_color(p.muted).child(about(i))));
   };
-  const route = (agent, r, key) => h_flex().id(key).w_full().gap(8).items_baseline().px(8).py(2).text_size(12)
+  const route = (agent, r, key) => h_flex().id(key).w_full().gap(8).items_baseline().px(8).py(2).text_size(13)
     .tooltip(`${agent}: ${r.model}${r.thinking && r.thinking !== "inherit" ? ` · ${r.thinking}` : ""}`)
-    .child(div().w(132).flex_none().truncate().font_family(mono()).text_size(11.5).text_color(p.muted).child(agent))
+    .child(div().w(132).flex_none().truncate().font_family(mono()).text_size(12).text_color(p.muted).child(agent))
     .child(div().flex_1().min_w(0).truncate().text_color(p.text).child(prettyModel(r.model) || r.model))
     .when(Boolean(r.thinking) && r.thinking !== "inherit", (el) => el.child(div().flex_none().text_color(p.muted).child(r.thinking)));
   const detail = shown ? v_flex().w_full().gap(1).pt(6).mt(2).border_t(1).border_color(p.line)
     .when(Boolean(shown.orchestrator), (el) => el.child(route("orchestrator", shown.orchestrator, "prof-orch")))
     .children(shown.roles.slice(0, PROFILE_ROWS).map((r) => route(r.agent, r, `prof-role-${r.agent}`)))
-    .when(shown.roles.length > PROFILE_ROWS || shown.truncated, (el) => el.child(div().px(8).py(2).text_size(11.5).text_color(p.faint)
+    .when(shown.roles.length > PROFILE_ROWS || shown.truncated, (el) => el.child(div().px(8).py(2).text_size(12).text_color(p.faint)
       .child(`+${Math.max(0, shown.roles.length - PROFILE_ROWS)} more in /gentle:profiles`)))
-    .when(!shown.roles.length && !shown.orchestrator, (el) => el.child(div().px(8).py(2).text_size(12).text_color(p.muted)
+    .when(!shown.roles.length && !shown.orchestrator, (el) => el.child(div().px(8).py(2).text_size(13).text_color(p.muted)
       .child("No routing entries: every agent inherits its default model."))) : null;
   const canApply = Boolean(shown) && shown.name !== active && !v.busy;
-  const apply = h_flex().id("prof-apply").flex_none().items_center().px(10).py(5).rounded(R.sm).text_size(12).font_semibold()
-    .when(canApply, (el) => el.bg(p.accent).text_color(p.onAccent).cursor_pointer().hover((st) => st.opacity(0.88))
+  const apply = h_flex().id("prof-apply").flex_none().items_center().px(10).py(5).rounded(R.sm).text_size(13).font_medium()
+    .when(canApply, (el) => el.bg(p.cta).text_color(p.onCta).cursor_pointer().hover((st) => st.opacity(0.9))
       .on_click((_e, cx) => v.applyProfile(shown.name, cx)))
     .when(!canApply, (el) => el.border(1).border_color(p.btnLine).text_color(p.faint))
     .tooltip(shown && shown.name === active ? `${shown.name} is already this session's profile` : "Use this profile in this session (as /gentle:profiles does)")
     .child(shown && shown.name === active ? "In use" : "Apply");
   const manage = !v.elsewhere()
-    ? div().id("prof-manage").text_size(12).text_color(p.muted).cursor_pointer().hover((st) => st.text_color(p.accentSoft))
+    ? div().id("prof-manage").text_size(13).text_color(p.muted).cursor_pointer().hover((st) => st.text_color(p.accentSoft))
       .tooltip("Opens /gentle:profiles in the Terminal").on_click((_e, cx) => { v.profOpen = false; v.command("model", "/gentle:profiles", cx); })
       .child("Manage in Terminal")
-    : div().text_size(12).text_color(p.faint).child("Manage in that session's terminal");
+    : div().text_size(13).text_color(p.faint).child("Manage in that session's terminal");
   const empty = !list
     ? "This session publishes no profiles. Update Gentle Shell and restart it."
     : "No saved profiles. Create them with /gentle:profiles.";
   const menu = v_flex().mt(6).w(420).p(6).bg(p.raised).border(1).border_color(p.lineStrong).rounded(R.md).shadow_lg()
     .text_color(p.text)
     .child(h_flex().px(8).pt(2).pb(6).items_center().justify_between()
-      .child(div().font_family(mono()).font_weight(600).text_size(11).text_color(p.muted).child("PROFILES"))
-      .when(Boolean(active), (el) => el.child(div().text_size(12).text_color(p.muted).child(`Session: ${active}`))))
-    .when(!items.length, (el) => el.child(div().px(8).py(7).text_size(12.5).text_color(p.muted).child(empty)))
+      .child(div().font_family(mono()).font_weight(500).text_size(12).text_color(p.muted).child("PROFILES"))
+      .when(Boolean(active), (el) => el.child(div().text_size(13).text_color(p.muted).child(`Session: ${active}`))))
+    .when(!items.length, (el) => el.child(div().px(8).py(7).text_size(13).text_color(p.muted).child(empty)))
     .child(v_flex().id("prof-list").w_full().max_h(260).overflow_y_scrollbar().children(items.map(item)))
     .when(Boolean(detail), (el) => el.child(detail))
     .child(h_flex().px(8).pt(8).pb(2).items_center().justify_between().child(manage).when(Boolean(shown), (el) => el.child(apply)));
@@ -412,15 +413,15 @@ function card(v, p, id, def, kids, body, note = null) {
 }
 
 const glyph = (p, text, color) => div().flex_none().w(13).text_center().text_color(color).child(text);
-const name = (text) => div().flex_none().font_semibold().child(text);
+const name = (text) => div().flex_none().font_medium().child(text);
 // One line for a row: tabs, line breaks and runs of spaces become one space, so a summary never
 // carries a break or a tab stop past the truncation (a bash argument with "\t" did).
 const oneLine = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
-const arg = (p, text) => div().flex_1().min_w(0).truncate().font_family(mono()).text_size(12).text_color(p.muted).child(oneLine(text));
+const arg = (p, text) => div().flex_1().min_w(0).truncate().font_family(mono()).text_size(13).text_color(p.muted).child(oneLine(text));
 const grouped = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 
 // .tool-body (l.141) holding markdown: 1px rule, 8px 10px 10px, 13px.
-const markdownBody = (p, key, text) => div().w_full().border_t(1).border_color(p.line).px(10).pt(8).pb(10).text_size(13)
+const markdownBody = (p, key, text) => div().w_full().border_t(1).border_color(p.line).px(10).pt(8).pb(10).text_size(14)
   .child(TextView.markdown(key, text).selectable(true));
 
 // A custom message the session displays (subagent output, review notes, …). One short line
@@ -432,11 +433,11 @@ function noteCard(v, p, e) {
   // systemMessage) is never a "You" bubble: one closed notice row that opens to its text.
   if (e.system) {
     return card(v, p, `note-${e.id}`, false, [icon("mark", 13).text_color(p.muted), name(e.label || "System"), arg(p, first),
-      e.time ? div().flex_none().text_size(11.5).text_color(p.faint).child(e.time) : null],
+      e.time ? div().flex_none().text_size(12).text_color(p.faint).child(e.time) : null],
     () => markdownBody(p, `n-${e.id}`, e.text));
   }
   if (e.text.trim() === first && first.length <= 160) {
-    return div().px(10).py(6).rounded(R.sm).border_l(2).border_color(p.accent).bg(p.surface).text_size(12)
+    return div().px(10).py(6).rounded(R.sm).border_l(2).border_color(p.accent).bg(p.surface).text_size(13)
       .min_w(0).overflow_hidden().child(TextView.markdown(`n-${e.id}`, e.text).selectable(true));
   }
   return card(v, p, `note-${e.id}`, false, [icon("chat", 13).text_color(p.accent), name(e.type || "note"), arg(p, first)],
@@ -447,9 +448,9 @@ function noteCard(v, p, e) {
 function userMessage(p, e) {
   return h_flex().w_full().justify_end()
     .child(v_flex().max_w("82%").items_end().gap(4)
-      .child(div().bg(p.user).border(1).border_color(p.lineStrong).rounded(R.md).px(13).py(9).text_size(14).line_height(1.55)
+      .child(div().bg(p.user).border(1).border_color(p.lineStrong).rounded(R.md).px(13).py(9).text_size(15).line_height(1.55)
         .child(TextView.markdown(`u-${e.id}`, e.text).selectable(true)))
-      .child(div().text_size(11.5).text_color(p.muted).child(e.time ? `You · ${e.time}` : "You")));
+      .child(div().text_size(12).text_color(p.muted).child(e.time ? `You · ${e.time}` : "You")));
 }
 
 const EXPLORE = { read: "read", grep: "search", find: "search", glob: "search", ls: "list" };
@@ -463,7 +464,7 @@ function turn(v, p, e, live) {
       const b = blocks[k];
       const key = `${it.id}-${k}`;
       if (b.type === "text") {
-        parts.push(div().w_full().text_size(14).line_height(1.6).child(TextView.markdown(`a-${key}`, b.text).selectable(true)));
+        parts.push(div().w_full().text_size(15).line_height(1.6).child(TextView.markdown(`a-${key}`, b.text).selectable(true)));
       } else if (b.type === "thinking") {
         // Consecutive thinking blocks are one run, one row (pi's AssistantMessageComponent).
         let j = k + 1;
@@ -481,7 +482,7 @@ function turn(v, p, e, live) {
         } else parts.push(toolCard(v, p, b.call, key, live));
       }
     }
-    if (it.error) parts.push(div().w_full().min_w(0).text_size(12).text_color(p.err).child(`⚠ ${it.error}`));
+    if (it.error) parts.push(div().w_full().min_w(0).text_size(13).text_color(p.err).child(`⚠ ${it.error}`));
   });
   return v_flex().w_full().gap(10).children(parts);
 }
@@ -495,10 +496,10 @@ function thinking(v, p, b, key, secs, now) {
   const open = v.isOpen(id, def);
   const label = now ? "Thinking…" : Number.isFinite(secs) && secs > 0 ? `Thought for ${secs}s` : "Thought";
   return v_flex()
-    .child(h_flex().id(id).gap(6).items_center().text_size(12.5).italic().text_color(p.muted).cursor_pointer()
+    .child(h_flex().id(id).gap(6).items_center().text_size(13).italic().text_color(p.muted).cursor_pointer()
       .hover((st) => st.text_color(p.text)).on_click((_e, cx) => v.toggle(id, def, cx))
       .child(chev(open)).child(label))
-    .when(open, (el) => el.child(div().mt(6).ml(6).pl(12).border_l(2).border_color(p.lineStrong).text_size(13).text_color(p.muted)
+    .when(open, (el) => el.child(div().mt(6).ml(6).pl(12).border_l(2).border_color(p.lineStrong).text_size(14).text_color(p.muted)
       .child(TextView.markdown(`tht-${key}`, b.text).selectable(true))));
 }
 
@@ -552,18 +553,18 @@ function toolCard(v, p, call, key, live) {
   // else the argument (the outcome keeps at most a third). The bounded piece gives way too once
   // the other is gone, so mark, name, time and chevron always stay inside the card.
   const bounded = (el) => el.flex_grow_0().flex_shrink_1().min_w(0).max_w("33%");
-  const argEl = div().min_w(0).truncate().font_family(mono()).text_size(12).text_color(p.muted).child(said);
+  const argEl = div().min_w(0).truncate().font_family(mono()).text_size(13).text_color(p.muted).child(said);
   return v_flex().w_full().min_w(0).overflow_hidden().border(1).border_color(p.line).bg(p.surface).rounded(R.sm)
     .child(summaryRow(v, p, id, [
       mark(p, call, live),
-      div().flex_none().font_semibold().child(call.name),
+      div().flex_none().font_medium().child(call.name),
       failed ? (said ? bounded(argEl) : null) : argEl.flex_1(),
       tail ? div().id(`${id}-tail`).min_w(0).truncate().text_color(failed ? p.err : p.muted)
         .map((el) => (failed ? el.flex_1() : bounded(el))).child(took ? `${oneLine(tail)} ·` : oneLine(tail)) : null,
       took ? div().flex_none().text_color(failed ? p.err : p.muted).child(took) : null,
       chev(open),
     ]))
-    .when(open, (el) => el.child(v_flex().gap(8).border_t(1).border_color(p.line).px(10).pt(8).pb(10).text_size(12)
+    .when(open, (el) => el.child(v_flex().gap(8).border_t(1).border_color(p.line).px(10).pt(8).pb(10).text_size(13)
       .when(argsSay, (e2) => e2.child(pre(p, clip(args), p.muted)))
       .child(pre(p, r ? clip(r.text || "(no output)") : live ? "Running…" : "No result yet", r?.error ? p.err : p.text))));
 }
@@ -571,13 +572,13 @@ function toolCard(v, p, call, key, live) {
 // Every summary row is one line that never paints past its card: the row clips, and each
 // caller gives exactly one middle piece flex_1 + min_w(0) + truncate.
 function summaryRow(v, p, id, kids, def = false) {
-  return h_flex().id(id).w_full().min_w(0).overflow_hidden().whitespace_nowrap().items_center().gap(8).px(10).py(7).text_size(12.5).rounded(R.sm).cursor_pointer()
+  return h_flex().id(id).w_full().min_w(0).overflow_hidden().whitespace_nowrap().items_center().gap(8).px(10).py(7).text_size(13).rounded(R.sm).cursor_pointer()
     .hover((st) => st.bg(p.selected)).on_click((_e, cx) => v.toggle(id, def, cx))
     .children(kids.filter(Boolean));
 }
 
 // .tool-body pre (l.142): mono 12px/1.55, pre-wrap.
-const pre = (p, text, color) => div().w_full().font_family(mono()).text_size(12).line_height(1.55).text_color(color).child(text);
+const pre = (p, text, color) => div().w_full().font_family(mono()).text_size(13).line_height(1.55).text_color(color).child(text);
 
 // .tool-group (l.143-145): "✓ Explored · 3 reads, 1 search  0.8s", expands to the cards.
 function toolGroup(v, p, calls, key, live) {
@@ -594,7 +595,7 @@ function toolGroup(v, p, calls, key, live) {
     : div().flex_none().text_color(failed ? p.err : p.ok).child(failed ? "✕" : "✓");
   // The words give way (no grow: the time sits right after them, as in .tool-group).
   return v_flex().w_full().min_w(0)
-    .child(h_flex().id(id).w_full().min_w(0).overflow_hidden().whitespace_nowrap().gap(8).py(2).items_center().text_size(12.5)
+    .child(h_flex().id(id).w_full().min_w(0).overflow_hidden().whitespace_nowrap().gap(8).py(2).items_center().text_size(13)
       .text_color(p.muted).cursor_pointer()
       .hover((st) => st.text_color(p.text)).on_click((_e, cx) => v.toggle(id, false, cx))
       .child(chev(open)).child(m).child(div().flex_shrink_1().min_w(0).truncate().child(`Explored · ${said}`))
@@ -624,15 +625,15 @@ function diffCard(v, p, call, key, patch, live) {
   return v_flex().w_full().min_w(0).overflow_hidden().border(1).border_color(p.line).bg(p.surface).rounded(R.sm)
     .child(summaryRow(v, p, id, [
       mark(p, call, live),
-      div().flex_none().font_semibold().child(call.name),
-      div().flex_1().min_w(0).truncate().font_family(mono()).text_size(12).text_color(p.muted).child(oneLine(path)),
+      div().flex_none().font_medium().child(call.name),
+      div().flex_1().min_w(0).truncate().font_family(mono()).text_size(13).text_color(p.muted).child(oneLine(path)),
       num(`+${patch.added}`, p.ok).flex_none(),
       num(`−${patch.deleted}`, p.err).flex_none(),
       chev(open),
     ]))
     .when(open, (el) => el.child(v_flex().border_t(1).border_color(p.line)
-      .child(v_flex().py(4).font_family(mono()).text_size(12).line_height(1.6).children(rows))
-      .child(h_flex().justify_between().items_center().gap(8).px(10).py(6).border_t(1).border_color(p.line).text_size(12).text_color(p.muted)
+      .child(v_flex().py(4).font_family(mono()).text_size(13).line_height(1.6).children(rows))
+      .child(h_flex().justify_between().items_center().gap(8).px(10).py(6).border_t(1).border_color(p.line).text_size(13).text_color(p.muted)
         .child(`Hunk ${at + 1} of ${patch.hunks.length}`)
         .child(h_flex().gap(6)
           .child(btn(p, `${id}-next`, "Next hunk", {
@@ -669,7 +670,7 @@ function subagentCard(v, p, call, key) {
   const taskId = live?.id ?? started?.taskId ?? null;
   const stopping = Boolean(taskId) && v.busy === `stop-${taskId}`;
   const id = `sub-${key}`;
-  const roleTag = div().flex_none().font_family(mono()).text_size(11).text_color(p.accent).child(role.toUpperCase());
+  const roleTag = div().flex_none().font_family(mono()).text_size(12).text_color(p.accent).child(role.toUpperCase());
   if (!v.isOpen(id, false)) {
     return v_flex().w_full().min_w(0).overflow_hidden().border(1).border_color(p.line).bg(p.surface).rounded(R.sm)
       .child(summaryRow(v, p, id, [
@@ -678,20 +679,20 @@ function subagentCard(v, p, call, key) {
         // most a third each); role, spend and chevron keep their width.
         div().flex_1().min_w(0).truncate().child(title),
         stateLabel(p, kind, div().min_w(0).truncate().child(label)).flex_grow_0().flex_shrink_1().min_w(0).max_w("33%"),
-        model ? div().flex_grow_0().flex_shrink_1().min_w(0).max_w("33%").truncate().text_size(12).text_color(p.muted).child(model) : null,
-        Number.isFinite(cost) ? num(money(cost), p.muted).flex_none().text_size(12) : null,
+        model ? div().flex_grow_0().flex_shrink_1().min_w(0).max_w("33%").truncate().text_size(13).text_color(p.muted).child(model) : null,
+        Number.isFinite(cost) ? num(money(cost), p.muted).flex_none().text_size(13) : null,
         chev(false),
       ]));
   }
   return v_flex().w_full().min_w(0).overflow_hidden().gap(4).px(12).py(10).border(1).border_color(p.lineStrong).rounded(R.md).bg(p.surface)
     .child(h_flex().items_start().gap(12).min_w(0)
       .child(v_flex().flex_1().min_w(0).gap(4)
-        .child(h_flex().id(id).gap(8).items_center().min_w(0).overflow_hidden().whitespace_nowrap().text_size(13).font_semibold().cursor_pointer()
+        .child(h_flex().id(id).gap(8).items_center().min_w(0).overflow_hidden().whitespace_nowrap().text_size(14).font_medium().cursor_pointer()
           .hover((st) => st.text_color(p.accentSoft)).on_click((_e, cx) => v.toggle(id, false, cx))
           .child(roleTag)
           .child(div().flex_1().min_w(0).truncate().child(title))
           .child(chev(true).text_color(p.muted)))
-        .child(h_flex().flex_wrap().gap(12).items_center().text_size(12).text_color(p.muted)
+        .child(h_flex().flex_wrap().gap(12).items_center().text_size(13).text_color(p.muted)
           .child(stateLabel(p, kind, label))
           .when(Boolean(model), (el) => el.child(div().child(model)))
           .when(Number.isFinite(cost), (el) => el.child(num(money(cost))))))
@@ -703,10 +704,10 @@ function subagentCard(v, p, call, key) {
           danger: true, iconName: "stop", tip: "Stop this subagent", onClick: (_e, cx) => v.stopAgent(taskId, cx),
         }))))))
     .when(Boolean(step) && step !== status, (el) => el.child(div().mt(2).pt(6).border_t(1).border_color(p.line)
-      .font_family(mono()).text_size(12).text_color(p.muted).truncate().child(`› ${step}`)))
+      .font_family(mono()).text_size(13).text_color(p.muted).truncate().child(`› ${step}`)))
     // The run's own answer (its result text), as the TUI's expanded card shows it.
     .when(Boolean(call.result?.text?.trim()), (el) => el.child(div().mt(2).pt(6).border_t(1).border_color(p.line)
-      .text_size(13).child(TextView.markdown(`sr-${key}`, clip(call.result.text)).selectable(true))));
+      .text_size(14).child(TextView.markdown(`sr-${key}`, clip(call.result.text)).selectable(true))));
 }
 
 // The options a pending question offers: its own, then "Something else…" when it takes a
@@ -738,8 +739,8 @@ export function askCard(v, p, pq) {
   // Terminal-only: the options are shown for reading, never numbered or clickable.
   const shown = n ? [] : (pq.terminalOnly ? choiceRows(pq).filter((o) => !o.custom) : []);
   const readOnly = (o, i) => v_flex().id(`ask-ro-${i}`).w_full().min_w(0).overflow_hidden().gap(1).px(10).py(6).rounded(R.sm).border(1).border_color(p.line).bg(p.background)
-    .child(div().min_w(0).font_semibold().text_size(13.5).child(o.label))
-    .when(Boolean(o.about), (el) => el.child(div().text_size(12.5).text_color(p.muted).child(o.about)));
+    .child(div().min_w(0).font_medium().text_size(14).child(o.label))
+    .when(Boolean(o.about), (el) => el.child(div().text_size(13).text_color(p.muted).child(o.about)));
   const many = (pq.questions?.length ?? 0) > 1 ? ` · 1 of ${pq.questions.length}` : "";
   const opt = (o, i) => {
     const pressed = done?.index === i;
@@ -749,13 +750,13 @@ export function askCard(v, p, pq) {
       .when(!done, (el) => el.cursor_pointer().hover((st) => st.border_color(p.accent)).on_click((_e, cx) => v.answer(i, cx)))
       .child(div().w(26).flex_none()
         .child(div().w(22).h(22).flex().items_center().justify_center().border(1).border_color(p.lineStrong).rounded(R.inner)
-          .font_family(mono()).font_semibold().text_size(12).line_height(1).text_color(p.accentSoft).child(String(i + 1))))
+          .font_family(mono()).font_medium().text_size(13).line_height(1).text_color(p.accentSoft).child(String(i + 1))))
       .child(v_flex().flex_1().min_w(0).gap(1)
         .child(h_flex().min_w(0).items_center().flex_wrap()
-          .child(div().min_w(0).font_semibold().text_size(13.5).child(o.label))
-          .when(o.rec, (el) => el.child(div().flex_none().ml(8).font_family(mono()).font_semibold().text_size(10.5).line_height(1)
+          .child(div().min_w(0).font_medium().text_size(14).child(o.label))
+          .when(o.rec, (el) => el.child(div().flex_none().ml(8).font_family(mono()).font_medium().text_size(11).line_height(1)
             .text_color(p.accent).child("RECOMMENDED"))))
-        .when(Boolean(o.about), (el) => el.child(div().text_size(12.5).text_color(p.muted).child(o.about))));
+        .when(Boolean(o.about), (el) => el.child(div().text_size(13).text_color(p.muted).child(o.about))));
   };
   // A 3px accent left edge on a 1px line-strong card: Herdr draws one border colour per
   // element, so the accent is the outer fill showing through a 3px left inset, and the card
@@ -764,13 +765,13 @@ export function askCard(v, p, pq) {
     .child(v_flex().flex_1().min_w(0).gap(8).py(12).pl(14).pr(14).bg(p.surface)
       .rounded_tl(R.md - 3).rounded_bl(R.md - 3).rounded_tr(R.md).rounded_br(R.md)
       .border_t(1).border_r(1).border_b(1).border_color(p.lineStrong)
-      .child(div().font_family(mono()).font_semibold().text_size(11).line_height(1.4).text_color(p.accent)
+      .child(div().font_family(mono()).font_medium().text_size(12).line_height(1.4).text_color(p.accent)
         .child(`QUESTION · THE AGENT WAITS FOR YOU${many.toUpperCase()}`))
-      .child(div().min_w(0).text_size(14.5).font_semibold().child(pq.header && pq.header !== pq.question ? `${pq.header}: ${pq.question}` : pq.question))
+      .child(div().min_w(0).text_size(15).font_medium().child(pq.header && pq.header !== pq.question ? `${pq.header}: ${pq.question}` : pq.question))
       .when(n > 0, (el) => el.child(v_flex().mt(2).gap(6).children(opts.map(opt))))
       .when(shown.length > 0, (el) => el.child(v_flex().mt(2).gap(6).children(shown.map(readOnly))))
       .child(h_flex().min_w(0).items_center().justify_between().gap(8)
-        .child(div().flex_1().min_w(0).text_size(12).text_color(p.muted).child(foot))
+        .child(div().flex_1().min_w(0).text_size(13).text_color(p.muted).child(foot))
         // A prompt or consent has no options here: it is answered in the real terminal, by you.
         .when(n === 0, (el) => el.child(btn(p, "ask-terminal", "Answer in Terminal", { iconName: "term", tip: "Answer it in the Terminal", onClick: () => v.toTerminal() })))));
 }
@@ -796,16 +797,16 @@ function slashMenu(v, p) {
       .when(on, (el) => el.bg(p.selected)).hover((st) => st.bg(p.selected))
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click((_e, cx) => v.slashPick(i, false, cx))
-      .child(div().flex_none().font_family(mono()).text_size(12.5).font_semibold().text_color(on ? p.accentSoft : p.text).child(`/${c.name}`))
-      .when(Boolean(c.args), (el) => el.child(div().flex_none().font_family(mono()).text_size(12).text_color(p.faint).child(c.args)))
-      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(p.muted).child(c.description ?? ""))
+      .child(div().flex_none().font_family(mono()).text_size(13).font_medium().text_color(on ? p.accentSoft : p.text).child(`/${c.name}`))
+      .when(Boolean(c.args), (el) => el.child(div().flex_none().font_family(mono()).text_size(13).text_color(p.faint).child(c.args)))
+      .child(div().flex_1().min_w(0).truncate().text_size(13).text_color(p.muted).child(c.description ?? ""))
       .when(c.terminal !== false, (el) => el.child(icon("term", 13).text_color(p.faint)));
   });
   const more = m.items.length > SLASH_ROWS ? `${m.at + 1} of ${m.items.length}` : null;
   return v_flex().id("slash-menu").absolute().left(0).right(0).bottom(66).p(6).bg(p.raised).border(1).border_color(p.lineStrong)
     .rounded(R.md).shadow_lg().text_color(p.text)
     .children(rows)
-    .child(h_flex().px(8).pt(4).gap(14).items_center().text_size(11.5).text_color(p.muted)
+    .child(h_flex().px(8).pt(4).gap(14).items_center().text_size(12).text_color(p.muted)
       .child(h_flex().gap(3).items_center().child(kbd(p, "↑↓")).child("move"))
       .child(h_flex().gap(3).items_center().child(kbd(p, "Enter")).child("run"))
       .child(h_flex().gap(3).items_center().child(kbd(p, "Tab")).child("complete"))
@@ -821,7 +822,7 @@ function sendOrStop(v, p) {
   if (v.working() && !v.draft.trim() && v.key) {
     const stopping = v.busy === "stop";
     return h_flex().id("stop").h(32).flex_none().items_center().gap(6).px(12).rounded(R.sm).border(1).border_color(p.lineStrong)
-      .text_color(p.text).font_semibold().text_size(13).cursor_pointer()
+      .text_color(p.text).font_medium().text_size(14).cursor_pointer()
       .when(stopping, (el) => el.opacity(0.6))
       .hover((st) => st.border_color(p.err).text_color(p.err))
       .tooltip("Stop the agent's turn (Esc Esc)")
@@ -829,7 +830,7 @@ function sendOrStop(v, p) {
       .child(icon("stop", 13).text_color(p.err)).child(stopping ? "Stopping…" : "Stop");
   }
   return h_flex().id("send").h(32).flex_none().items_center().gap(6).px(12).rounded(R.sm)
-    .bg(v.key ? p.accent : p.raised).text_color(v.key ? p.onAccent : p.faint).font_semibold().text_size(13)
+    .bg(v.key ? p.cta : p.raised).text_color(v.key ? p.onCta : p.faint).font_medium().text_size(14)
     .cursor_pointer().on_click((_e, cx) => v.send(cx))
     .child(v.sending ? div().frames(SPINNER, 90) : icon("send", 13)).child("Send");
 }
@@ -853,11 +854,11 @@ export function composer(v, p, pq) {
         .on_action("gentle_chat_slash_down", (_e, cx) => v.slashMove(1, cx))
         .on_action("gentle_chat_slash_complete", (_e, cx) => v.slashPick(v.slashAt, true, cx))
         .child(div().relative().w_full().min_h(42).flex().items_center()
-          .child(Textarea.new(v.input).w_full().text_size(14).line_height(1.5).text_color(p.text).bg(CLEAR))
+          .child(Textarea.new(v.input).w_full().text_size(15).line_height(1.5).text_color(p.text).bg(CLEAR))
           // The placeholder: one line, muted, an ellipsis when the card is narrow. It paints
           // under nothing that listens, so a click still reaches the field.
           .when(!v.draft, (el) => el.child(div().absolute().top(0).bottom(0).left(PLACEHOLDER_INSET).right(0).flex().items_center()
-            .child(div().w_full().min_w(0).truncate().text_size(14).line_height(1.5).text_color(p.muted).child(v.placeholder ?? "")))))))
+            .child(div().w_full().min_w(0).truncate().text_size(15).line_height(1.5).text_color(p.muted).child(v.placeholder ?? "")))))))
     .child(sendOrStop(v, p));
   const hint = (key, text) => h_flex().flex_none().items_center().gap(3).child(kbd(p, key)).child(text);
   // The hints row is one line: a narrow card drops hints from the right (Esc Esc, then ⌘J,
@@ -876,9 +877,9 @@ export function composer(v, p, pq) {
     .on_size_change((size, cx) => { if (Math.abs((v.composerW ?? 0) - size.width) >= 1) { v.composerW = size.width; cx.notify(); } })
     .child(v_flex().w_full().max_w(780).self_center()
       .child(div().w_full().relative().child(field).when(Boolean(menu), (el) => el.child(menu)))
-      .when(Boolean(v.error), (el) => el.child(div().mt(6).text_size(12).text_color(p.err).child(v.error)))
-      .when(!v.error && Boolean(v.notice), (el) => el.child(div().mt(6).text_size(12).text_color(p.muted).child(v.notice)))
-      .child(h_flex().mt(6).gap(14).items_center().overflow_hidden().whitespace_nowrap().text_size(11.5).text_color(p.muted)
+      .when(Boolean(v.error), (el) => el.child(div().mt(6).text_size(13).text_color(p.err).child(v.error)))
+      .when(!v.error && Boolean(v.notice), (el) => el.child(div().mt(6).text_size(13).text_color(p.muted).child(v.notice)))
+      .child(h_flex().mt(6).gap(14).items_center().overflow_hidden().whitespace_nowrap().text_size(12).text_color(p.muted)
         .child(hint("Enter", "send"))
         .when(show.nl, (el) => el.child(hint("⇧ Enter", "new line")))
         .when(show.cmd, (el) => el.child(hint("/", "commands")))
