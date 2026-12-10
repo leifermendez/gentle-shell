@@ -47,6 +47,8 @@ import { replayTodo, TODO_DETAILS_KEY, TODO_PROGRESS_EVENT, TODO_TOOL_NAME, type
 import { discoverYoloUiAdapter, SUPER_YOLO_STATUS_TEXT, YOLO_DISPLAY, YOLO_STATUS_TEXT, type YoloUiAdapter } from "../lib/yolo-session-policy.ts";
 import { NOTIFICATION_ATTENTION_EVENT } from "../lib/notification-events.ts";
 import { FINISHED_STATUSES } from "../lib/agents-protocol.ts";
+import { bitRegistryCall, createBitSummaryEngine, type BitEngine, type BitModelCall } from "../lib/bit-summary-engine.ts";
+import { bitCommandRunner, createBitPrCache, type BitCommandRunner } from "../lib/bit-summary-pr.ts";
 
 // Gentle Shell Desktop feed (odd/tasks/herdr-desktop.md T4, S2): every live
 // Gentle Shell session keeps one bounded JSON snapshot of what its TUI shows
@@ -63,6 +65,11 @@ import { FINISHED_STATUSES } from "../lib/agents-protocol.ts";
 // routine tier, at most one write per DESKTOP_FEED_BUSY_INTERVAL_MS while the
 // session is busy. A flush folds only new session entries into the stats and
 // reuses pi's command registry until a session start or a resource rediscovery.
+//
+// Bit (odd/tasks/bit-summary-mascot.md S16): the session also owns the mascot's
+// summary engine (lib/bit-summary-engine.ts), since its triggers and states are
+// what this feed already hears (todo writes, finished commands, questions,
+// activity). A Bit change schedules a write like any other.
 
 export interface DesktopFeedOptions {
 	env?: NodeJS.ProcessEnv;
@@ -82,7 +89,13 @@ export interface DesktopFeedOptions {
 	actionWatch?: (dir: string, onChange: () => void) => () => void;
 	/** The file clock the activity timeline uses (T7); defaults to Date.now. */
 	activityClock?: () => number;
+	/** Bit's seams (its store home, model call, PR commands); false leaves Bit out. */
+	bit?: false | { configHome?: string; call?: BitModelCall; run?: BitCommandRunner };
 }
+
+/** Bash commands remembered between a call's start and end, for Bit's error line. */
+const BIT_COMMANDS = 32;
+const BIT_REPLY_TEXT = 4000;
 
 const SUBSCRIPTION_PROVIDERS = new Set([CLAUDE_BRIDGE_PROVIDER]);
 
@@ -152,6 +165,13 @@ interface Live {
 	/** The one desktop prompt held for after it, as the TUI editor queues one. */
 	held: { text: string; expand: boolean } | undefined;
 	heldTimer: unknown;
+	/** The Bit mascot's engine; undefined when the registry lists no models. */
+	bit: BitEngine | undefined;
+	/** The last assistant reply's text, the one Bit reads. */
+	lastReply: string | undefined;
+	/** The last finished command (a bash call or a background job); only those after the start count. */
+	command: { failed: boolean; error: string | null; at: number };
+	bashCommands: Map<string, string>;
 	closed: boolean;
 }
 
@@ -173,6 +193,13 @@ const HELD_PROMPT_DROPPED = "Gentle Shell Desktop: a prompt sent during compacti
 
 const record = (value: unknown): Record<string, unknown> =>
 	value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+
+/** An assistant message's visible text (never its thinking), as Bit reads the last reply. */
+const replyText = (message: unknown): string => {
+	const content = record(message).content;
+	if (typeof content === "string") return content;
+	return Array.isArray(content) ? content.map((part) => (record(part).type === "text" && typeof record(part).text === "string" ? record(part).text as string : "")).join("") : "";
+};
 
 // The owner's apply answer, bounded for the desktop's 4 KiB result: the dialog text and the
 // notes are cut (the confirmation token still binds the owner's full dialog).
@@ -308,6 +335,12 @@ export function createDesktopFeedExtension(options: DesktopFeedOptions = {}) {
 				activity: { working: session.working, blocked: session.blocked, blockedLabel: session.blockedLabel, streaming: session.streaming, phase: oddPhaseRegistry.get(session.sessionId) },
 				pendingQuestion: pendingQuestion(session),
 				commands,
+				bit: session.bit?.view({
+					waiting: session.blocked > 0 || pendingQuestion(session) !== undefined,
+					failed: session.command.failed,
+					working: busyNow(session),
+					error: session.command.error,
+				}),
 			});
 		};
 		// #3319: the Desktop RPC session seam's observers, told of each snapshot a flush publishes.
@@ -442,12 +475,46 @@ export function createDesktopFeedExtension(options: DesktopFeedOptions = {}) {
 			armHeld(session, 0);
 		};
 
+		// Bit asks a model only from a registry that lists connected models.
+		const openBit = (session: Live): BitEngine | undefined => {
+			const seams = options.bit;
+			if (seams === false || typeof session.ctx.modelRegistry?.getAvailable !== "function") return undefined;
+			return createBitSummaryEngine({
+				now,
+				timers,
+				configHome: seams?.configHome ?? gentlePiConfigHome(env),
+				models: () => session.ctx.modelRegistry.getAvailable(),
+				providerName: (provider) => session.ctx.modelRegistry.getProviderDisplayName?.(provider),
+				call: seams?.call ?? bitRegistryCall(() => session.ctx.modelRegistry, now),
+				input: () => ({ todo: session.todo, lastReply: session.lastReply }),
+				pr: createBitPrCache({ cwd: session.ctx.cwd, run: seams?.run ?? bitCommandRunner, now }),
+				busy: () => busyNow(session),
+				onChange: () => { if (current(session)) schedule(); },
+			});
+		};
+		const commandEnded = (session: Live, failed: boolean, label: string | undefined, at: number) => {
+			session.command = { failed, error: failed ? `Command failed${label ? `: ${clipText(label.split("\n", 1)[0], 120)}` : ""}` : null, at };
+			session.bit?.activity();
+			session.bit?.trigger("command");
+		};
+		// The session's jobs as their owner listed them; a job that ended since the last one is a finished command.
+		const takeJobs = (session: Live, jobs: DesktopJobEntry[]) => {
+			session.jobs = jobs;
+			let last: DesktopJobEntry | undefined;
+			for (const job of jobs) {
+				if (job.status === "running" || typeof job.endedAt !== "number") continue;
+				if (!last || job.endedAt > last.endedAt!) last = job;
+			}
+			if (last && last.endedAt! > session.command.at) commandEnded(session, last.status === "failed" || (last.status === "exited" && (last.exitCode ?? 0) !== 0), last.label, last.endedAt!);
+		};
+
 		const close = () => {
 			const session = live;
 			live = undefined;
 			scheduler.cancel();
 			if (!session) return;
 			session.closed = true;
+			try { session.bit?.close(); } catch { /* never break shutdown */ }
 			if (session.heldTimer !== undefined) { try { timers.clear(session.heldTimer); } catch { /* gone */ } session.heldTimer = undefined; }
 			if (session.usageFollow !== undefined) { try { timers.clear(session.usageFollow); } catch { /* gone */ } session.usageFollow = undefined; }
 			if (session.held) {
@@ -485,10 +552,12 @@ export function createDesktopFeedExtension(options: DesktopFeedOptions = {}) {
 				jobsBridge: new DesktopJobsBridge(pi), agentsBridge: new DesktopAgentsBridge(pi), usageBridge: new DesktopUsageBridge(pi),
 				permissionBridge: new DesktopPermissionBridge(pi), profilesBridge: new DesktopProfilesBridge(pi), actions: undefined,
 				activity: createDesktopActivityTimeline(activityClock), providerRun: undefined, runs: 0,
-				yolo: undefined, compacting: false, held: undefined, heldTimer: undefined, closed: false,
+				yolo: undefined, compacting: false, held: undefined, heldTimer: undefined,
+				bit: undefined, lastReply: undefined, command: { failed: false, error: null, at: now() }, bashCommands: new Map(), closed: false,
 			};
 			markActivity(session);
 			live = session;
+			try { session.bit = openBit(session); } catch { session.bit = undefined; }
 			try {
 				if (options.sweep) options.sweep(agentDir, store.path);
 				else {
@@ -500,10 +569,10 @@ export function createDesktopFeedExtension(options: DesktopFeedOptions = {}) {
 
 			// Owners reached through their existing desktop seams; each change schedules a write.
 			session.jobsBridge.attach(ctx);
-			session.jobsBridge.wire((_event, data) => { if (!current(session)) return; session.jobs = (data.jobs as DesktopJobEntry[] | undefined) ?? []; markActivity(session); schedule(); });
+			session.jobsBridge.wire((_event, data) => { if (!current(session)) return; takeJobs(session, (data.jobs as DesktopJobEntry[] | undefined) ?? []); markActivity(session); schedule(); });
 			void session.jobsBridge.start().then(() => session.jobsBridge.handle("list_jobs", {})).then((outcome) => {
 				if (!current(session) || !outcome?.ok) return;
-				session.jobs = (record(outcome.data).jobs as DesktopJobEntry[] | undefined) ?? [];
+				takeJobs(session, (record(outcome.data).jobs as DesktopJobEntry[] | undefined) ?? []);
 				markActivity(session);
 				schedule();
 			}, () => undefined);
@@ -605,6 +674,10 @@ export function createDesktopFeedExtension(options: DesktopFeedOptions = {}) {
 						schedule();
 						return { ok: true, data: { providers: providers.map((entry) => ({ provider: entry.provider, status: entry.status, ...(entry.refresh ? { refresh: entry.refresh } : {}) })) } };
 					},
+					...(session.bit ? {
+						refreshBit: () => session.bit!.trigger("manual"),
+						setBitSettings: (settings: Parameters<BitEngine["saveSettings"]>[0]) => session.bit!.saveSettings(settings),
+					} : {}),
 					// S12: /gentle:profiles' "Use in this session", through its own apply; never the global default.
 					applyProfile: async (name, confirmation) => {
 						const outcome = await session.profilesBridge.handle("apply_profile", { profile: name, mode: "session", ...(confirmation === undefined ? {} : { confirmation }) });
@@ -721,6 +794,7 @@ export function createDesktopFeedExtension(options: DesktopFeedOptions = {}) {
 			live!.runs += 1;
 			// A run started: pi takes prompts (as steers) again.
 			if (live!.compacting || live!.held) compactionEnded(live!);
+			live!.bit?.activity();
 			markActivity(live!);
 			refreshProfile(live!);
 		});
@@ -743,11 +817,23 @@ export function createDesktopFeedExtension(options: DesktopFeedOptions = {}) {
 		});
 		pi.on("message_end", (event, ctx) => {
 			if (!owns(ctx)) return;
-			if ((event as { message?: { role?: string } }).message?.role === "assistant") live!.streaming = false;
+			const message = (event as { message?: { role?: string } }).message;
+			if (message?.role === "assistant") {
+				live!.streaming = false;
+				const text = replyText(message).trim();
+				if (text) live!.lastReply = text.slice(-BIT_REPLY_TEXT);
+			}
+			live!.bit?.activity();
 			schedule();
 		});
 		pi.on("tool_execution_start", (event, ctx) => {
 			if (!owns(ctx)) return;
+			live!.bit?.activity();
+			if (event.toolName === "bash" && typeof record(event.args).command === "string") {
+				const commands = live!.bashCommands;
+				commands.set(event.toolCallId, record(event.args).command as string);
+				if (commands.size > BIT_COMMANDS) commands.delete(commands.keys().next().value!);
+			}
 			if (!event.parentToolCallId && (DESKTOP_FEED_QUESTION_TOOLS as readonly string[]).includes(event.toolName)) {
 				// A provider decision seen in this run's (or the previous run's) tool
 				// results makes this question its relay: terminal only.
@@ -765,15 +851,26 @@ export function createDesktopFeedExtension(options: DesktopFeedOptions = {}) {
 			if (session.askTool?.toolCallId === event.toolCallId) session.askTool = undefined;
 			if (session.askShape?.toolCallId === event.toolCallId) session.askShape = undefined;
 			if (!(DESKTOP_FEED_QUESTION_TOOLS as readonly string[]).includes(event.toolName) && providerDecisionIn(event.result)) session.providerRun = session.runs;
+			session.bit?.activity();
 			if (event.toolName === TODO_TOOL_NAME && !event.isError) {
 				const details = record(record(event.result).details);
 				const state = details[TODO_DETAILS_KEY] as TodoState | undefined;
-				if (state && Array.isArray(state.tasks) && !details.error) session.todo = { tasks: state.tasks, nextId: state.nextId, updatedTurn: state.updatedTurn ?? null };
+				if (state && Array.isArray(state.tasks) && !details.error) {
+					const before = JSON.stringify(session.todo.tasks);
+					session.todo = { tasks: state.tasks, nextId: state.nextId, updatedTurn: state.updatedTurn ?? null };
+					if (JSON.stringify(state.tasks) !== before) session.bit?.trigger("todos");
+				}
+			}
+			if (event.toolName === "bash") {
+				const command = session.bashCommands.get(event.toolCallId);
+				session.bashCommands.delete(event.toolCallId);
+				commandEnded(session, event.isError === true, command, now());
 			}
 			schedule();
 		});
 		pi.on("ui_prompt_start", (event, ctx) => {
 			if (!owns(ctx)) return;
+			live!.bit?.activity();
 			live!.uiPrompt = pendingPrompt("prompt", event.title, event.kind, now());
 			schedule();
 		});

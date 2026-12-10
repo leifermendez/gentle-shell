@@ -25,6 +25,7 @@ import { createFeed, ingest, hideThinkingFrom, hasTranscript } from "./feed.js";
 import { palette, sans, R, isDark } from "./tokens.js";
 import { header, entries, entry, lane, stateLabel, askCard, askOptions, composer, icon, PERM, ELSEWHERE } from "./ui.js";
 import { sendAction, errorText, safeKeys, terminalFree, tuiCommand, showTerminal, confirm, confirmed, readSnapshot } from "./actions.js";
+import { BitMascot } from "./bit-view.js";
 
 const PAGE = 40; // entries drawn at first; "Show earlier" adds this many
 const TAIL = 300 * 1024; // a session's first paint reads its last TAIL bytes and LINES lines, up to
@@ -124,6 +125,7 @@ export default class GentleChat extends View {
     this.escAt = 0; // the first Esc of an Esc Esc while the agent works
     this.lastRequest = 0;
     this.scroll = ScrollHandle.new();
+    this.bit = new BitMascot(this); // the summary mascot, drawn while the snapshot has a `bit` field
     this.focus = cx.focus_handle();
     this.makeInput(PLACEHOLDER);
     // Enter sends, Shift+Enter is the Textarea's new line; ⌘J shows the Terminal; ⌘K opens the
@@ -922,7 +924,7 @@ export default class GentleChat extends View {
   }
 
   key(e, cx) {
-    if (this.typing || e.modifiers?.platform || e.modifiers?.control || e.modifiers?.alt) return;
+    if (this.typing || this.bit.typing || e.modifiers?.platform || e.modifiers?.control || e.modifiers?.alt) return;
     const pq = this.snap?.pendingQuestion;
     const n = Number(e.key);
     if (pq && Number.isInteger(n) && n >= 1 && n <= askOptions(pq).length) { this.answer(n - 1, cx); cx.stop_propagation(); }
@@ -988,7 +990,8 @@ export default class GentleChat extends View {
         .on_scroll_wheel((e) => { if ((e.delta?.y ?? 0) > 0) this.pinned = false; })
         .on_mouse_down("left", () => this.focus.focus())
         .children(rows))
-      .child(composer(this, p, pq));
+      .child(composer(this, p, pq))
+      .when(this.bit.shown(), (el) => this.bit.mount(el, p, cx));
   }
 
   // No conversation yet (the artboard has no such state): a calm block in the middle of the

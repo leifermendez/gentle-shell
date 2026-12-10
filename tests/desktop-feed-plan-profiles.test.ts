@@ -454,7 +454,8 @@ test("S12: apply_profile keeps the owner's refusals and, like /gentle:profiles, 
 });
 
 test("S12: the action kinds add refresh_usage and apply_profile and keep every earlier kind", () => {
-	assert.deepEqual([...DESKTOP_ACTION_KINDS], ["set_permission_mode", "cancel_job", "cancel_subagent", "answer_question", "abort_turn", "send_prompt", "refresh_usage", "apply_profile"]);
+	// Bit (odd/tasks/bit-summary-mascot.md S16) appends its two kinds after them.
+	assert.deepEqual([...DESKTOP_ACTION_KINDS], ["set_permission_mode", "cancel_job", "cancel_subagent", "answer_question", "abort_turn", "send_prompt", "refresh_usage", "apply_profile", "refresh_bit", "set_bit_settings"]);
 	const parse = (kind: string, args: Record<string, unknown>) => parseDesktopAction(JSON.stringify({ schema: DESKTOP_ACTION_SCHEMA, id: "x1", sessionId: "s", kind, args, createdAt: new Date(NOW).toISOString() }), "s", NOW);
 	assert.equal(parse("refresh_usage", {}).ok, true);
 	assert.equal(parse("apply_profile", { name: "fast" }).ok, true);

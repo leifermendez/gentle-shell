@@ -13,9 +13,10 @@ const delegate = (names: string[]) => `const h = () => globalThis.__modHost;\n${
 const FAKES: Record<string, string> = {
 	herdr: moduleUrl(delegate(["agents", "terminals", "panes", "focused", "props", "layout", "home", "hc", "run", "exec", "shared", "setShared", "theme", "fonts", "settings", "watchFolder", "nextCommand", "openOverlay", "readTextFile", "writeTextFile"])),
 	"fs/promises": moduleUrl(delegate(["readFile", "readdir", "exists"])),
-	"gpui-kit": moduleUrl(`${delegate(["div", "svg"])}\nexport class View {}`),
-	"gpui-base": moduleUrl(`${delegate(["v_flex", "h_flex", "TextView", "Textarea", "Popover"])}
+	"gpui-kit": moduleUrl(`${delegate(["div", "svg", "image"])}\nexport class View {}`),
+	"gpui-base": moduleUrl(`${delegate(["v_flex", "h_flex", "TextView", "Textarea", "Popover", "Input"])}
 export const ScrollHandle = { new: () => globalThis.__modHost.div() };
+export const InputState = { new: () => { let value = ""; return { on() {}, focus() {}, value: () => value, set_value: (v) => { value = v; } }; } };
 export const TextareaState = { new: () => {
   let value = "";
   return { on() {}, set_auto_grow() {}, focus() {}, set_selected_range() {}, value: () => value, set_value: (v) => { value = v; } };
@@ -134,7 +135,7 @@ function makeHost({ agents, terminals, feeds, files = {}, dirs = [] }: {
 		},
 		readdir: async (path: string) => { throw enoent(path); },
 		exists: async (path: string) => dirs.includes(path),
-		div: draw, svg: draw, v_flex: draw, h_flex: draw, TextView: draw, Textarea: draw, Popover: draw,
+		div: draw, svg: draw, image: draw, v_flex: draw, h_flex: draw, TextView: draw, Textarea: draw, Popover: draw, Input: draw,
 	};
 	const g = globalThis as unknown as { __modHost: unknown; localStorage: unknown };
 	g.__modHost = api;

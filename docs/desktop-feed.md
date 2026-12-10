@@ -87,6 +87,21 @@ gone or that were not updated for a day. The folder is created `0700` and files
 | `activity` | `state` (`working`, `waiting`, `blocked`, `idle`), `streaming`, ODD `phase` and `phaseLabel`, `blockedLabel`; S15: `agents` and `jobs` (the session's subagents and background jobs that still run, the same numbers as `agents.active` and `jobs.running`) and `label`, the words every desktop region shows: "Working · 2 agents" while the turn runs, "Waiting on 2 agents · 1 job" once the turn ended but that work still runs (`waiting`, never `idle`), the blocker's label, else "Idle". Background subagents are the agents owner's, not the jobs registry's: they count in `agents`, never in `jobs` |
 | `pendingQuestion` | the open question or `null` (below) |
 | `commands` | the session's slash commands for the desktop palette and the composer's `/` menu: `items[]` (`name`, `description`, `args`, `terminal`, `rpc`, `source`) and `truncated` (below) |
+| `bit` | Bit, the chat's summary mascot (below). Absent when the session does not summarize, which hides it |
+
+`bit` carries `state` (`green`, `working`, `waiting`, `failed`, `idle`), the
+three-line `summary` (`progress`, `task`, `next`) with the `updatedAt` ms it was
+written at, the `model` that wrote it (`id`, `name`), that call's `latencyMs` and
+`costUsd`, the short `error` of the last failed call, and the spend controls:
+`capReached`, `spentTodayUsd`, `settings` (`model`, `dailyCapUsd`, `refresh`) and
+`providers[]` (`id`, `provider`, `providerName`, `model`, `name`, `costPer1M`,
+`latencyMs`, `auto`) for the provider panel. `summary` is `null` before the first
+one. `state` follows the session, not the summary: `waiting` while a question or
+review waits, else `failed` after a failed command or a failing PR, else
+`working`, else `idle` after 15 minutes with no activity, else `green`. The
+extension calls the model out of band, at most once every 30 s, never while idle
+or once the daily cap is reached, and sends only the todos, the last reply and the
+PR state; the feed itself never calls a provider.
 
 `pendingQuestion.kind` is `choice` (`ask_user_choice`), `questionnaire`
 (`ask_user_question`), `prompt` (an extension dialog: `promptKind` is `select`,
@@ -208,6 +223,8 @@ whole `<agentDir>/desktop/` folder like any other sensitive path. An action file
 | `send_prompt` | `{ text }` (1-4000 characters, not blank; new lines and tabs, no other control character; a CRLF line end counts as one new line) | pi's `sendUserMessage`, as if typed in the session's editor and submitted: a prompt while the agent is idle, a steer while it works (the TUI's Enter); trimmed like the editor. Refused with `question_open` while a question, an extension prompt or a consent is open. A prompt template or a skill (`/review …`, `/skill:…`) expands as in the editor; a pi built-in command, an extension command (`/gentle:mode`, …) or a `!` shell line is refused with `terminal_command` (they are TUI code with their own authority); a `/word` no command owns is plain text. Answers `{ queued }`. While pi runs a manual compaction (`/compact`) or a `/tree` navigation it refuses prompts, so the session holds the text, as the TUI editor queues it, and submits it once pi takes prompts again; it answers `{ queued: true, after: "compaction" }` (`{ queued: true }` when pi is busy with no agent run the session heard of yet). One prompt is held at a time: another one is refused with `session_compacting`; a held prompt the session ends before submitting is dropped with an error in that session's UI |
 | `refresh_usage` | `{}` or `{ provider }` (1-128 characters) | the usage owner's forced refresh, as desktop RPC `refresh_subscription_usage` and the TUI usage panel's `r`; answers `{ providers: [{ provider, status, refresh? }] }` (`refresh`: `unsupported` for a provider whose windows only come with responses, `out_of_scope` for a provider the session does not target); the snapshot's `usage` follows |
 | `apply_profile` | `{ name }` or `{ name, confirmation }` (each 1-128 characters) | `/gentle:profiles`' own "Use in this session", as desktop RPC `apply_profile` with mode `session` (never the global default, never another mode): the owner checks the name and binds the profile to this session. Answers `{ profile, mode, status, notes }` (`applied` or `not_applied`, with the screen's notices), or `status: "confirmation_required"` with `confirmation` `{ title, message, token }`: the desktop shows that dialog and, on Confirm, sends the same action with `confirmation: token` (the owner accepts it only while its dialog would still say the same). Owner refusals keep their codes: `unknown_profile`, `profile_apply_busy`, `profiles_unavailable`. Like `/gentle:profiles`, it also runs while the session works |
+| `refresh_bit` | `{}` | Bit's summary engine, as if its refresh button was pressed: still one call at most every 30 s (a request inside that window is queued, not dropped), none while the session is idle or once the daily cap is reached. Answers `{ status }` (`started`, `queued`, `off`, `idle`, `cap`, `closed`) |
+| `set_bit_settings` | `{ model, dailyCapUsd, refresh }` | Bit's own settings store: `model` is `auto` or `<provider>/<model>`, `dailyCapUsd` is a number over 0 and up to 100, `refresh` is `todos`, `todos_and_commands` or `manual`. A malformed or unreadable store is never overwritten (`settings_unwritable`). Answers `{ settings }` |
 | `answer_question` with `via: "session"` | `{ toolCallId, option, via }` or `{ toolCallId, text, via }` | the same checks as the key path (still the open question, answerable from the desktop, an existing option or the list's free-text row), then the ask tool's own list takes the answer, exactly as a click or Enter in it would; answers `{ toolCallId, answered: true }`, or `answer_in_terminal` ("Answer this question in that session's terminal.") when the list has no handle (a Gentle Shell older than this one) |
 
 The session refuses, removes and answers (code in `error.code`) a file that is a

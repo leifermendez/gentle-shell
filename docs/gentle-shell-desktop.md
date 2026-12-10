@@ -191,6 +191,32 @@ from another session, until the next Expand all / Collapse all.
 Send, answers, **Apply** and the chat's other actions go to the session the window shows at that
 moment, also while the chat still reads the session shown before.
 
+### Bit, the summary mascot
+
+Bit floats in the chat's left margin and answers, in three lines, what the session is doing:
+**How it's going** (todos, CI and PR in one sentence), **Task** (the issue, PR or feature by its
+short name) and **Next steps** (at most three verbs). A click opens or closes the bubble; a drag
+moves Bit and it comes back to that spot for the same session.
+
+Its dot tells the state: green (all todos done and the checks green), working (the agent works),
+amber (a question or a review waits: the bubble opens by itself), red (a command or the CI failed:
+the bubble says why) and asleep (15 minutes without activity, no tokens spent).
+
+| Control | Does |
+|---|---|
+| Avatar | Opens or closes the bubble. |
+| **Refresh** (in the bubble) | Asks for a summary now. It still waits its 30 s and does nothing while Bit is asleep or the daily cap is reached. |
+| Gear | Opens **Configure Bit**. |
+| **Cheapest only** | Bit writes with the cheapest connected provider. Off, the provider you pick in the list. |
+| **Refresh** | When Bit writes a summary: when the todos change, also when a command ends, or only on demand. |
+| **Daily cap** | The most Bit may spend per day, in USD (2 by default, up to 100). Reached, it stops until tomorrow. |
+| **Save** | Stores the three choices. |
+
+Bit writes its summary with a small model call outside the conversation: it sends only the todos,
+the last reply and the PR state, never the code or the history, and the state follows the session
+rather than the summary. Spend and settings live in `bit-summary-usage.json` and `bit-summary.json`
+in the Gentle Pi config home.
+
 ### Inspector
 
 | Tab | Controls |
