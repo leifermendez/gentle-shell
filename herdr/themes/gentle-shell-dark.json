@@ -1,6 +1,6 @@
 {
   "background": "#161b22",
-  "foreground": "#e6edf3",
+  "foreground": "#c9d1d9",
   "selection": "#3a1f2e",
   "cursor": "#f778ba",
   "ansi": [
@@ -32,7 +32,7 @@
     "hover": "#1c2128",
     "border": "#30363d",
     "input": "#484f58",
-    "foreground": "#e6edf3",
+    "foreground": "#c9d1d9",
     "muted": "#b1bac4",
     "dim": "#8b949e",
     "accent": "#f778ba",

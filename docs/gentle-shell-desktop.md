@@ -108,8 +108,8 @@ computer is matched to it.
 
 The window follows the appearance Herdr shows: the system's light or dark mode, or settings.json
 `"appearance": "light"` / `"dark"`. The layout picks `gentle-shell-light` or `gentle-shell-dark`
-(installed into `<herdr home>/themes/`); the dark one is the artboard, the light one keeps the
-Gentleman rose with WCAG AA text ([herdr/FIDELITY-light.md](../herdr/FIDELITY-light.md)). A theme
+(installed into `<herdr home>/themes/`). Both follow the BuilderBot brand kit; in light, the text
+colours that would fall below WCAG AA are darkened ([herdr/FIDELITY-light.md](../herdr/FIDELITY-light.md)). A theme
 chosen in Herdr's Settings still wins, as for any layout.
 
 ## Controls

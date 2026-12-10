@@ -2,9 +2,9 @@
 
 LuisSarmientoM (PR feedback): "Falta tema light". The window now follows the appearance Herdr
 shows: the system's light or dark mode, or settings.json `appearance` (`"light"` / `"dark"`).
-There is no light artboard: the light palette below is derived from `design/system.md` (the
-Gentleman tokens: ink `--bg #1a1218`, rose `--accent`, the muted/faint ramp) and checked for WCAG
-contrast. The dark appearance is the artboard, unchanged.
+Both appearances follow the BuilderBot brand kit (`Brandkit · bbc-harness`, `.s.dk` and `.s.lt`).
+A light value stays at the brand kit's only while its text clears WCAG AA; the ones that do not
+are darkened in the same hue (see Palette).
 
 ## How it switches (the choice)
 
@@ -40,42 +40,39 @@ Contrast is WCAG 2.x against the surfaces text sits on (canvas = the window and 
 chrome = sidebar, tab bar, inspector, status bar, selected = the highlighted row). AA for text is
 4.5:1.
 
-| Token | Theme role | Dark (artboard) | Light | Light contrast |
-|---|---|---|---|---|
-| canvas | `canvas`, `background` | `#060407` | `#fbf7f9` | — |
-| chrome | `chrome` | `#100A0F` | `#f4ecf0` | — |
-| surface | `surface` | `#20161e` | `#efe6eb` | — |
-| raised | `raised` | `#241822` | `#eadfe5` | — |
-| popover | `popover` | `#241822` | `#ffffff` | — |
-| selected / hover | `selected`, `hover` | `#28121E` | `#f9e1ee` | — |
-| user bubble | (none) | `#2A1523` | `#f8e6ef` | — |
-| line | `border` | `#2A1720` | `#eadbe3` | — |
-| line-strong | `input` | `#563040` | `#cdb3c1` | — |
-| text | `foreground` | `#f6eff3` | `#1a1218` (the Gentleman ink) | 17.3 canvas · 15.8 chrome · 14.9 selected |
-| muted | `muted`, `idle` | `#a78e9b` | `#5f4a56` | 7.6 · 7.0 · 6.6 |
-| faint | `dim` | `#76616b` | `#86707c` | 4.3 · 3.9 · 3.7 (decorative only, as in dark: 3.6 · 3.4 · 3.1) |
-| accent (neon rose) | `accent`, `solid` | `#f095c8` | `#be1d7d` | 5.4 · 4.9 · 4.7 |
-| accent-soft | (none) | `#ffb1dd` | `#9c1867` | 7.2 · 6.6 · 6.2 |
-| on accent | `accent_foreground`, `solid_foreground` | `#1a1218` | `#ffffff` | 5.7 on the accent |
-| ok | `done` | `#b4e7c7` | `#1d6b43` | 6.1 · 5.6 · 5.3 |
-| warn | `blocked` | `#e0c27a` | `#7f5300` | 6.3 · 5.8 · 5.4 |
-| err | (none) | `#ff718f` | `#b3203f` | 6.2 · 5.7 · 5.3 |
-| info | `working` | `#a9c7ee` | `#22589c` | 6.7 · 6.2 · 5.8 |
-| button line | (none) | `#ffffff17` | `#1a12181f` | — |
-| selection | `selection` | `#f095c84d` | `#be1d7d33` | — |
+| Token | Theme role | Dark | Light | Brand kit light, if different | Light contrast |
+|---|---|---|---|---|---|
+| canvas | `canvas` | `#0d1117` | `#fbfbfc` | | — |
+| chrome | `chrome`, `background`, `popover` | `#161b22` | `#ffffff` | | — |
+| surface / hover | `surface`, `hover` | `#1c2128` | `#f7f8f9` | | — |
+| raised / selected | `raised`, `selected` | `#21262d` | `#f3f4f6` | | — |
+| user bubble | (none) | `#21262d` | `#f3f4f6` | | — |
+| line | `border` | `#30363d` | `#e8eaed` | | — |
+| line-strong | `input` | `#484f58` | `#d5d8dc` | | — |
+| text | `foreground` | `#c9d1d9` | `#111827` | | 17.2 canvas · 17.7 chrome · 16.1 selected |
+| muted | `muted` | `#b1bac4` | `#5d6167` | | 6.0 · 6.2 · 5.7 |
+| faint | `dim`, `idle` | `#8b949e` | `#636874` | `#6b7280` (4.4 on selected) | 5.4 · 5.6 · 5.1 |
+| accent | `accent` | `#f778ba` | `#be185d` | `#db2777` (4.4 canvas, 4.2 selected) | 5.8 · 6.0 · 5.5 |
+| accent-soft | (none) | `#f778ba` | `#831843` | | 9.3 · 9.6 · 8.8 |
+| call-to-action fill | `solid` | `#db2777` | `#db2777` | | 4.6 for its white text |
+| on accent | `accent_foreground` | `#0d1117` | `#ffffff` | | 6.0 on the accent |
+| ok | `done` | `#3fb950` | `#15803d` | `#16a34a` (3.0–3.3) | 4.8 · 5.0 · 4.6 |
+| warn | `blocked` | `#d29922` | `#b45309` | `#d97706` (2.9–3.2) | 4.9 · 5.0 · 4.6 |
+| err | (none) | `#ff7b72` | `#dc2626` | | 4.7 · 4.8 · 4.4 |
+| info | `working` | `#58a6ff` | `#2563eb` | | 5.0 · 5.2 · 4.7 |
+| button line | (none) | `#30363d` | `#e5e7eb` | | — |
+| selection | `selection` | `#db277733` | `#db277726` | | — |
 
-The accent keeps the artboard's hue (326°) and drops its lightness until rose text clears 4.5:1 on
-canvas, chrome and selected (on `raised`, used for bars and avatars, not text, it is 4.4).
-`tests/gentle-shell-desktop.test.ts` checks the theme files parse as Herdr theme files, that the
-dark one equals graphite plus the former root `colors`, and that every light text role is ≥ 4.5:1
-on canvas, chrome, selected, background and popover.
+Light text keeps the brand kit's hue; only faint, accent, ok and warn are darker than the brand kit,
+because its values fall below 4.5:1. Error text (no theme role) is the brand kit's `#dc2626`, 4.4:1
+on selected rows. `tests/gentle-shell-desktop.test.ts` checks the theme files parse as Herdr theme
+files, pins the dark palette and the light ink, and checks that every light text role is ≥ 4.5:1 on
+canvas, chrome, selected, background and popover.
 
 ### Terminal colours (light)
 
-Background `#fbf7f9`, foreground `#1a1218`, cursor `#be1d7d`, selection `#f3c9df`. ANSI: Herdr's
-`paper` set (readable on white; bright white is ink) with magenta and bright magenta in the
-Gentleman rose (`#be1d7d`, `#9c1867`). On `#fbf7f9` every colour but bright black (`#7b7e87`, 3.8),
-bright green (4.3) and bright cyan (4.6) is ≥ 4.7:1, as in `paper`.
+Background `#ffffff`, foreground `#111827`, cursor `#db2777`, selection `#fce7f3`. ANSI: GitHub /
+Tailwind light tones, with magenta `#db2777` and bright magenta `#be185d`.
 
 ## Live check (herdr-app 0.1.16, macOS, 2026-11-15)
 
