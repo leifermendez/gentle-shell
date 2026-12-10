@@ -23,6 +23,7 @@ import type { PersonaMode } from "./persona-config.ts";
 import { CODEX_PROVIDER, providerNote, USAGE_FETCH_FAILED_NOTE } from "./shell-usage.ts";
 import { FINISHED_STATUSES } from "./agents-protocol.ts";
 import { extensionCommandWorksOverRpc } from "./desktop-command-rpc.ts";
+import type { DesktopFeedBit } from "./bit-summary.ts";
 
 export const DESKTOP_FEED_SCHEMA = "gentle-shell.desktop-feed/v1";
 /** Coalescing window: a burst of changes becomes one write at most this late. */
@@ -55,6 +56,8 @@ export const DESKTOP_FEED_LIMITS = {
 	options: 10,
 	ancestors: 8,
 	commands: 200,
+	/** Connected models Bit's provider panel lists. */
+	bitProviders: 100,
 	/** A command description. */
 	commandText: 200,
 	/** Default bound for a free-text field (titles, labels, names, paths). */
@@ -308,6 +311,8 @@ export interface DesktopFeedSnapshot {
 		items: Array<{ name: string; description: string | null; args: string | null; terminal: boolean; rpc: boolean; source: "builtin" | "extension" | "prompt" | "skill" }>;
 		truncated: boolean;
 	};
+	/** The Bit mascot's summary and settings (odd/tasks/bit-summary-mascot.md S16); absent: Bit is hidden. */
+	bit?: DesktopFeedBit;
 }
 
 export type DesktopFeedActivityState = "working" | "waiting" | "blocked" | "idle";
@@ -383,6 +388,8 @@ export interface DesktopFeedInput {
 	pendingQuestion: DesktopFeedPendingQuestion | undefined;
 	/** pi's command registry; undefined when the runtime has none. */
 	commands?: readonly DesktopFeedCommandInput[];
+	/** Bit's view (lib/bit-summary-engine.ts); undefined leaves the field out. */
+	bit?: DesktopFeedBit;
 }
 
 // ---- Bounding helpers ----
@@ -618,6 +625,31 @@ function shapeCommands(registry: readonly DesktopFeedCommandInput[]): DesktopFee
 	return { items, truncated };
 }
 
+function bitSection(bit: DesktopFeedBit): DesktopFeedBit {
+	return {
+		state: bit.state,
+		summary: bit.summary ? { progress: clipText(bit.summary.progress), task: clipText(bit.summary.task), next: clipText(bit.summary.next) } : null,
+		updatedAt: finiteOrNull(bit.updatedAt),
+		model: bit.model ? { id: clipText(bit.model.id), name: clipText(bit.model.name) } : null,
+		latencyMs: finiteOrNull(bit.latencyMs),
+		costUsd: finiteOrNull(bit.costUsd),
+		error: optionalText(bit.error),
+		capReached: bit.capReached === true,
+		spentTodayUsd: finite(bit.spentTodayUsd),
+		settings: { model: clipText(bit.settings.model), dailyCapUsd: finite(bit.settings.dailyCapUsd), refresh: bit.settings.refresh },
+		providers: bit.providers.slice(0, DESKTOP_FEED_LIMITS.bitProviders).map((entry) => ({
+			id: clipText(entry.id),
+			provider: clipText(entry.provider),
+			providerName: clipText(entry.providerName),
+			model: clipText(entry.model),
+			name: clipText(entry.name),
+			costPer1M: finite(entry.costPer1M),
+			latencyMs: finiteOrNull(entry.latencyMs),
+			auto: entry.auto === true,
+		})),
+	};
+}
+
 export function buildDesktopFeedSnapshot(input: DesktopFeedInput): DesktopFeedSnapshot {
 	const { identity, now } = input;
 	const todo = input.todo;
@@ -698,6 +730,7 @@ export function buildDesktopFeedSnapshot(input: DesktopFeedInput): DesktopFeedSn
 		},
 		pendingQuestion: input.pendingQuestion ?? null,
 		commands: commandsSection(input.commands),
+		...(input.bit ? { bit: bitSection(input.bit) } : {}),
 	};
 }
 

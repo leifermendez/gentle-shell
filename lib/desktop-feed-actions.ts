@@ -40,6 +40,10 @@
 // `apply_profile` with mode `session`; never the global default). A profile
 // changes which models the agent and its subagents run, so, like an escalation,
 // it is refused when its file was written while the session could act.
+//
+// Bit (odd/tasks/bit-summary-mascot.md S16): `refresh_bit` asks the mascot for
+// a summary now (still under its 30 s throttle, its daily cap and its idle
+// rule), and `set_bit_settings` saves its model, daily cap and refresh mode.
 
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs";
@@ -48,10 +52,12 @@ import type { DesktopRpcOutcome } from "./desktop-rpc.ts";
 import { clipText, DESKTOP_FEED_BUILTIN_COMMANDS, type DesktopFeedTimers } from "./desktop-feed.ts";
 import { desktopFeedFile, desktopFeedName, desktopFeedProcessGone } from "./desktop-feed-store.ts";
 import { isPermissionMode } from "./permission-mode-policy.ts";
+import { isBitSummarySettings, type BitSummarySettings } from "./bit-summary-store.ts";
+import type { BitTriggerStatus } from "./bit-summary-engine.ts";
 
 export const DESKTOP_ACTION_SCHEMA = "gentle-shell.desktop-action/v1";
 export const DESKTOP_ACTION_RESULT_SCHEMA = "gentle-shell.desktop-action-result/v1";
-export const DESKTOP_ACTION_KINDS = ["set_permission_mode", "cancel_job", "cancel_subagent", "answer_question", "abort_turn", "send_prompt", "refresh_usage", "apply_profile"] as const;
+export const DESKTOP_ACTION_KINDS = ["set_permission_mode", "cancel_job", "cancel_subagent", "answer_question", "abort_turn", "send_prompt", "refresh_usage", "apply_profile", "refresh_bit", "set_bit_settings"] as const;
 export type DesktopActionKind = (typeof DESKTOP_ACTION_KINDS)[number];
 
 export const DESKTOP_ACTION_LIMITS = {
@@ -157,6 +163,10 @@ function argsValid(kind: DesktopActionKind, args: Record<string, unknown>): bool
 		case "apply_profile":
 			// The RPC's bounds (128 characters); the owner checks the name and the token.
 			return onlyKeys(args, ["name", "confirmation"]) && nonEmpty(args.name, 128) && (args.confirmation === undefined || nonEmpty(args.confirmation, 128));
+		case "refresh_bit":
+			return onlyKeys(args, []);
+		case "set_bit_settings":
+			return isBitSummarySettings(args);
 	}
 }
 
@@ -314,6 +324,10 @@ export interface DesktopActionOwners {
 	refreshUsage?(provider: string | undefined): Promise<DesktopRpcOutcome | undefined>;
 	/** /gentle:profiles' "Use in this session" through its own apply (S12). */
 	applyProfile?(name: string, confirmation: string | undefined): Promise<DesktopRpcOutcome | undefined>;
+	/** Asks Bit for a summary now; answers what Bit did with it. */
+	refreshBit?(): BitTriggerStatus;
+	/** Saves Bit's settings store; throws when it cannot. */
+	setBitSettings?(settings: BitSummarySettings): void;
 }
 
 /** pi's built-in commands: the interactive editor runs them, so they stay in the terminal. */
@@ -404,6 +418,8 @@ const NEEDS_CONFIRMATION = fail("escalation_needs_confirmation", "Raising the pe
 
 const OWNER_FAILED = fail("owner_failed", "The session could not run this action");
 
+const BIT_SETTINGS_UNWRITABLE = fail("settings_unwritable", "Bit's settings file could not be saved (it may be malformed or unreadable).");
+
 function fromOwner(outcome: DesktopRpcOutcome | undefined): DesktopActionOutcome {
 	if (!outcome) return OWNER_FAILED;
 	if ("error" in outcome) return { ok: false, error: { code: clipText(outcome.error.code, 64), message: clipText(outcome.error.message) } };
@@ -464,6 +480,16 @@ export async function runDesktopAction(action: DesktopAction, owners: DesktopAct
 				// Same as /gentle:profiles in the TUI: allowed while the session works; the owner decides.
 				if (!owners.applyProfile) return NO_OWNER;
 				return fromOwner(await owners.applyProfile(action.args.name as string, action.args.confirmation as string | undefined));
+			case "refresh_bit":
+				if (!owners.refreshBit) return NO_OWNER;
+				return { ok: true, data: { status: owners.refreshBit() } };
+			case "set_bit_settings": {
+				if (!owners.setBitSettings) return NO_OWNER;
+				const { model, dailyCapUsd, refresh } = action.args as unknown as BitSummarySettings;
+				const settings: BitSummarySettings = { model, dailyCapUsd, refresh };
+				try { owners.setBitSettings(settings); } catch { return BIT_SETTINGS_UNWRITABLE; }
+				return { ok: true, data: { settings } };
+			}
 		}
 	} catch {
 		return OWNER_FAILED;
