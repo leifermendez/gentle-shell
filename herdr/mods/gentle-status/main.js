@@ -148,7 +148,7 @@ export default class GentleStatus extends View {
     const integrations = Array.isArray(f?.integrations) ? f.integrations : null;
 
     let bar = h_flex().id("root").size_full().px(14).gap(18).items_center().bg(c.chrome).border_t(1).border_color(c.line)
-      .font_family(c.sans).text_size(12).line_height("18px").text_color(c.muted).whitespace_nowrap();
+      .font_family(c.sans).text_size(13).line_height("18px").text_color(c.muted).whitespace_nowrap();
     if (!f) {
       // S14: a Gentle Shell terminal on another machine: its feed is there, not read here.
       const machine = machineOf(shown?.terminal?.address);
@@ -158,7 +158,7 @@ export default class GentleStatus extends View {
       // Without a phase: "ODD · todo 5 of 10", or "ODD —" when there is nothing to say.
       bar = bar.child(h_flex().gap(3.5).flex_none().text_color(c.text)
         .child("ODD")
-        .when(Boolean(a?.phase) || !position, (el) => el.child(div().font_weight(600).text_color(a?.phase ? c.accent : c.muted).child(a?.phase ? cap(a.phase) : "—")))
+        .when(Boolean(a?.phase) || !position, (el) => el.child(div().font_weight(500).text_color(a?.phase ? c.accent : c.muted).child(a?.phase ? cap(a.phase) : "—")))
         .when(Boolean(position), (el) => el.child(`· ${position}`)));
       if (a?.streaming || a?.state === "working") {
         const word = a.streaming ? "streaming" : "working";

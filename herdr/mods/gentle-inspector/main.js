@@ -237,13 +237,13 @@ export default class GentleInspector extends View {
         const on = this.tab === t.id;
         const [count, tone] = counts[t.id] ?? ["", null];
         return v_flex().id(`itab-${t.id}`).relative().flex_1().min_w(0).items_center().gap(2).pt(6).px(2).pb(7)
-          .rounded_tl(6).rounded_tr(6).text_size(11).line_height("16.5px").cursor_pointer()
+          .rounded_tl(6).rounded_tr(6).text_size(12).line_height("16.5px").cursor_pointer()
           .text_color(on ? c.text : c.muted)
           .hover((s) => s.text_color(c.text).bg(c.selected))
           .on_click((_e, cx) => this.select(t.id, cx))
           .child(svg(ICON(t.icon)).size(15).flex_none())
           .child(div().whitespace_nowrap().child(t.label))
-          .child(div().h(10.5).whitespace_nowrap().font_family(c.mono).font_weight(600).text_size(10.5).line_height("10.5px")
+          .child(div().h(10.5).whitespace_nowrap().font_family(c.mono).font_weight(500).text_size(11).line_height("10.5px")
             .text_color(tone ? c[tone] : c.muted).child(count))
           // [aria-selected] box-shadow: inset 0 -2px 0 accent.
           .when(on, (el) => el.child(div().absolute().left(0).right(0).bottom(0).h(2).bg(c.accent)));
@@ -253,13 +253,13 @@ export default class GentleInspector extends View {
   // ---- Panel pieces ----
 
   h2(c, title, right) {
-    return h_flex().flex_none().mb(10).items_center().justify_between().text_size(13).line_height("19.5px").font_weight(600).text_color(c.text)
+    return h_flex().flex_none().mb(10).items_center().justify_between().text_size(14).line_height("19.5px").font_weight(500).text_color(c.text)
       .child(div().child(title))
       .when(Boolean(right), (el) => el.child(right));
   }
 
   note(c, text) {
-    return div().text_size(12).line_height("18px").text_color(c.muted).child(text);
+    return div().text_size(13).line_height("18px").text_color(c.muted).child(text);
   }
 
   kv(c, rows) {
@@ -283,12 +283,12 @@ export default class GentleInspector extends View {
     if (!ch) return [head, this.note(c, "Scanning the working tree…")];
     const s = ch.summary ?? { files: 0, added: 0, deleted: 0 };
     const wt = ch.worktrees?.[0];
-    const sum = h_flex().gap(10).items_baseline().text_size(13).line_height("19.5px")
-      .child(div().font_weight(600).text_color(c.text).child(s.files === 1 ? "1 file" : `${s.files} files`))
+    const sum = h_flex().gap(10).items_baseline().text_size(14).line_height("19.5px")
+      .child(div().font_weight(500).text_color(c.text).child(s.files === 1 ? "1 file" : `${s.files} files`))
       .child(div().font_family(c.mono).text_color(c.ok).child(`+${s.added}`))
       .child(div().font_family(c.mono).text_color(c.err).child(`−${s.deleted}`));
     if (!ch.files?.length) return [head, v_flex().gap(10).child(sum).child(this.note(c, "Working tree clean"))];
-    const where = wt ? h_flex().gap(4).text_size(12).line_height("18px").text_color(c.muted)
+    const where = wt ? h_flex().gap(4).text_size(13).line_height("18px").text_color(c.muted)
       .child(div().flex_none().child(ch.worktrees.length > 1 ? `${ch.worktrees.length} worktrees ·` : "Worktree"))
       .child(div().min_w(0).truncate().font_family(c.mono).text_color(c.muted).child(worktreeName(wt.root)))
       .child(div().flex_none().child("· uncommitted")) : null;
@@ -301,7 +301,7 @@ export default class GentleInspector extends View {
         .when(marked, (el) => el.bg(c.selected))
         .hover((s) => s.bg(c.selected)).tooltip("Open /gentle:changes in the Terminal")
         .on_click((_e, cx) => { this.reveal = path; this.command("diff", "/gentle:changes", cx); })
-        .child(div().w(16).flex_none().font_family(c.mono).font_weight(600).text_size(11).line_height("11px").text_color(c[tone]).child(letter))
+        .child(div().w(16).flex_none().font_family(c.mono).font_weight(500).text_size(12).line_height("11px").text_color(c[tone]).child(letter))
         .child(h_flex().flex_1().min_w(0).overflow_hidden()
           .when(cut > 0, (el) => el.child(div().flex_shrink(1).min_w(0).truncate().text_color(c.muted).child(path.slice(0, cut))))
           .child(div().flex_none().text_color(c.text).child(path.slice(cut))))
@@ -334,11 +334,11 @@ export default class GentleInspector extends View {
         .child(tick)
         .child(v_flex().flex_1().min_w(0)
           .child(div().text_color(isDone || dropped ? c.muted : c.text).when(isDone || dropped, (el) => el.line_through()).child(String(t.title ?? "")))
-          .when(Boolean(sub), (el) => el.child(div().text_size(11.5).line_height("17.25px").text_color(c[tone ?? "muted"]).child(String(sub)))));
+          .when(Boolean(sub), (el) => el.child(div().text_size(12).line_height("17.25px").text_color(c[tone ?? "muted"]).child(String(sub)))));
     });
     return [head, v_flex().gap(10)
-      .child(h_flex().gap(10).items_center().text_size(13).line_height("19.5px")
-        .child(div().flex_none().font_weight(600).text_color(c.text).child(`${done} of ${total}`))
+      .child(h_flex().gap(10).items_center().text_size(14).line_height("19.5px")
+        .child(div().flex_none().font_weight(500).text_color(c.text).child(`${done} of ${total}`))
         .child(bar(c, total ? (done / total) * 100 : 0, "ok")))
       .child(v_flex().gap(1).children(items))
       .when(Boolean(td.truncated), (el) => el.child(this.note(c, `Showing the first ${td.items.length} tasks`)))];
@@ -355,11 +355,11 @@ export default class GentleInspector extends View {
       const step = a.step && a.step !== a.state && !["running", "queued", "completed", "failed", "cancelled", "timed_out"].includes(a.step) ? ` · ${a.step}` : "";
       return v_flex().id(`ag-${a.id ?? i}`).when(i > 0, (el) => el.mt(6)).p(8).gap(2).rounded(8).border(1).border_color(c.line)
         .child(h_flex().gap(6).items_baseline().min_w(0).overflow_hidden().whitespace_nowrap()
-          .child(div().flex_none().font_family(c.mono).font_weight(600).text_size(10.5).line_height("16.8px").text_color(c.accent)
+          .child(div().flex_none().font_family(c.mono).font_weight(500).text_size(11).line_height("16.8px").text_color(c.accent)
             .child((a.role ? String(a.role) : agentRole(a.name)).toUpperCase()))
-          .when(Boolean(a.title), (el) => el.child(div().min_w(0).truncate().font_weight(600).text_color(c.text).child(String(a.title)))))
+          .when(Boolean(a.title), (el) => el.child(div().min_w(0).truncate().font_weight(500).text_color(c.text).child(String(a.title)))))
         // The state and its step give way (truncate); model and spend keep their width.
-        .child(h_flex().min_w(0).overflow_hidden().whitespace_nowrap().gap(10).items_center().text_size(12).line_height("18px").text_color(c.muted)
+        .child(h_flex().min_w(0).overflow_hidden().whitespace_nowrap().gap(10).items_center().text_size(13).line_height("18px").text_color(c.muted)
           .child(state(c, kind, null, div().min_w(0).truncate().child(`${word}${step}`)).flex_shrink_1().min_w(0))
           .when(Boolean(a.model), (el) => el.child(div().flex_none().max_w("40%").truncate().child(prettyModel(String(a.model)))))
           .when(Boolean(a.spend?.cost), (el) => el.child(div().flex_none().font_family(c.mono).child(money(a.spend.cost)))))
@@ -397,9 +397,9 @@ export default class GentleInspector extends View {
       const elapsed = live ? now - (Number(j.startedAt) || now) : j.elapsedMs;
       return v_flex().id(`job-${live ? "r" : "f"}-${j.id ?? i}`).p(6).gap(2).rounded(6)
         .child(h_flex().min_w(0).overflow_hidden().gap(8).items_center()
-          .child(div().flex_1().min_w(0).truncate().font_family(c.mono).text_size(12).line_height("18px").text_color(c.text).child(String(j.label ?? "")))
+          .child(div().flex_1().min_w(0).truncate().font_family(c.mono).text_size(13).line_height("18px").text_color(c.text).child(String(j.label ?? "")))
           .when(Boolean(action), (el) => el.child(action)))
-        .child(h_flex().min_w(0).overflow_hidden().whitespace_nowrap().gap(10).items_center().text_size(12).line_height("18px").text_color(c.muted)
+        .child(h_flex().min_w(0).overflow_hidden().whitespace_nowrap().gap(10).items_center().text_size(13).line_height("18px").text_color(c.muted)
           .child(state(c, kind, null, div().min_w(0).truncate().child(word)).flex_shrink_1().min_w(0))
           .child(div().flex_none().font_family(c.mono).child(clock(elapsed)))
           .when(!live && Boolean(j.endedAt), (el) => el.child(div().child(ago(j.endedAt, now)))));
@@ -416,7 +416,7 @@ export default class GentleInspector extends View {
     const box = h_flex().p(10).gap(10).items_center().rounded(8).border(1).border_color(c.line)
       .child(svg(ICON("review")).size(15).flex_none().text_color(c[tone]))
       .child(v_flex().flex_1().min_w(0)
-        .child(div().font_weight(600).text_size(13).line_height("19.5px").text_color(c.text).child(r ? String(r.label || cap(r.state)) : "No review yet"))
+        .child(div().font_weight(500).text_size(14).line_height("19.5px").text_color(c.text).child(r ? String(r.label || cap(r.state)) : "No review yet"))
         .child(div().truncate().text_color(c.muted).child(r ? (r.scope ? `Candidate: ${r.scope}` : "No candidate yet") : "Nothing has asked for review in this session")));
     const rdd = this.rddRow(c);
     if (!r) return [head, v_flex().gap(10).child(box).child(rdd)];
@@ -471,11 +471,11 @@ export default class GentleInspector extends View {
     const machine = machineOf(this.address);
     if (machine) {
       return [v_flex().gap(6).pt(4)
-        .child(div().font_weight(600).text_size(13).line_height("19.5px").text_color(c.text).child(`Runs on ${machine}`))
+        .child(div().font_weight(500).text_size(14).line_height("19.5px").text_color(c.text).child(`Runs on ${machine}`))
         .child(this.note(c, `Its changes, todo, agents, jobs, review and stats are published on ${machine}; this window reads this computer's desktop feed only.`))];
     }
     return [v_flex().gap(6).pt(4)
-      .child(div().font_weight(600).text_size(13).line_height("19.5px").text_color(c.text).child("No Gentle Shell session here"))
+      .child(div().font_weight(500).text_size(14).line_height("19.5px").text_color(c.text).child("No Gentle Shell session here"))
       .child(this.note(c, "Focus a tab running gentle-shell to see its changes, todo, agents, jobs, review and stats."))];
   }
 
@@ -495,8 +495,8 @@ export default class GentleInspector extends View {
     const line = this.error ?? this.notice;
     return v_flex().id("root").size_full().min_h(0).font_family(c.sans).text_color(c.text)
       .child(this.strip(c, f))
-      .child(v_flex().id("ipanel").flex_1().min_h(0).p(14).overflow_y_scrollbar().text_size(12.5).line_height("18.75px")
+      .child(v_flex().id("ipanel").flex_1().min_h(0).p(14).overflow_y_scrollbar().text_size(13).line_height("18.75px")
         .children(body)
-        .when(Boolean(line), (el) => el.child(div().mt(10).text_size(12).line_height("18px").text_color(this.error ? c.err : c.muted).child(line))));
+        .when(Boolean(line), (el) => el.child(div().mt(10).text_size(13).line_height("18px").text_color(this.error ? c.err : c.muted).child(line))));
   }
 }

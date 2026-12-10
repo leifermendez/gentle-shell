@@ -3,8 +3,8 @@
   "type": "row",
   "titlebar": "none",
   "traffic_lights": [
-    14,
-    17
+    16,
+    20
   ],
   "background": "canvas",
   "theme": {
@@ -24,7 +24,7 @@
       "id": "sidebar",
       "type": "column",
       "size": {
-        "px": 251
+        "px": 260
       },
       "min": 44,
       "max": 480,
@@ -35,7 +35,7 @@
           "id": "brand",
           "type": "block",
           "size": {
-            "px": 46
+            "px": 52
           },
           "window_drag": true,
           "content": {
@@ -91,7 +91,7 @@
           "id": "tabs",
           "type": "block",
           "size": {
-            "px": 42
+            "px": 52
           },
           "window_drag": true,
           "content": {
@@ -101,8 +101,8 @@
         {
           "id": "work-body",
           "type": "row",
-          "padding": 8,
-          "gap": 8,
+          "padding": 12,
+          "gap": 12,
           "children": [
             {
               "id": "views",
@@ -113,7 +113,7 @@
                   "id": "chat",
                   "title": "Chat",
                   "type": "block",
-                  "radius": 10,
+                  "radius": 12,
                   "background": "background",
                   "border": {
                     "width": 1,
@@ -135,7 +135,7 @@
                     "tab": "active",
                     "pane": {
                       "gap": 8,
-                      "radius": 10,
+                      "radius": 12,
                       "background": "background",
                       "lone": true,
                       "border": {
@@ -164,11 +164,11 @@
               "id": "panel",
               "type": "column",
               "size": {
-                "px": 372
+                "px": 360
               },
               "min": 280,
               "max": 900,
-              "radius": 10,
+              "radius": 12,
               "background": "chrome",
               "border": {
                 "width": 1,
@@ -190,7 +190,7 @@
           "id": "status",
           "type": "block",
           "size": {
-            "px": 28
+            "px": 32
           },
           "content": {
             "mod": "gentle-status"

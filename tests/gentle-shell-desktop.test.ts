@@ -569,16 +569,13 @@ test("the real layout follows the appearance: gentle-shell-light / gentle-shell-
 		for (const c of theme.ansi) assert.ok(isHex6(c), `${name}: ansi ${c}`);
 		for (const [key, c] of Object.entries(theme.colors)) assert.ok(isHex(c), `${name}: colors.${key}`);
 	}
-	// Dark: Herdr's graphite palette (terminal colours as before) plus the former root colors,
-	// so every theme() role resolves exactly as with the old layout.
+	// Dark: the "Nueva sesión" design's dark palette (GitHub-dark neutrals, #db2777 call-to-action
+	// fill, #f778ba magenta text).
 	const dark = read("themes/gentle-shell-dark.json");
-	assert.deepEqual({ background: dark.background, foreground: dark.foreground, selection: dark.selection, cursor: dark.cursor }, { background: "#17191d", foreground: "#d2d4d9", selection: "#394454", cursor: undefined });
-	assert.deepEqual(dark.ansi, ["#45484f", "#dc8c95", "#a6bd91", "#d8be87", "#96b2d7", "#b5a2ce", "#8cbdc3", "#d2d4d9", "#818793", "#f0a5ad", "#bad5a2", "#ead2a1", "#b0cbef", "#cbb7e6", "#a4d5db", "#f0f0f2"]);
+	assert.deepEqual({ background: dark.background, foreground: dark.foreground, selection: dark.selection, cursor: dark.cursor }, { background: "#161b22", foreground: "#e6edf3", selection: "#3a1f2e", cursor: "#f778ba" });
+	assert.deepEqual(dark.ansi, ["#484f58",  "#ff7b72",  "#3fb950",  "#d29922",  "#58a6ff",  "#bc8cff",  "#39c5cf",  "#b1bac4",  "#6e7681",  "#ffa198",  "#56d364",  "#e3b341",  "#79c0ff",  "#d2a8ff",  "#56d4dd",  "#ffffff"]);
 	assert.deepEqual(dark.colors, {
-		background: "#060407", canvas: "#060407", chrome: "#100A0F", surface: "#20161e", raised: "#241822", popover: "#241822",
-		selected: "#28121E", hover: "#28121E", border: "#2A1720", input: "#563040", foreground: "#f6eff3", muted: "#a78e9b",
-		dim: "#76616b", accent: "#f095c8", accent_foreground: "#1a1218", solid: "#f095c8", solid_foreground: "#1a1218",
-		done: "#b4e7c7", blocked: "#e0c27a", working: "#a9c7ee", idle: "#a78e9b", selection: "#f095c84d",
+		background: "#161b22", canvas: "#0d1117", chrome: "#161b22", surface: "#1c2128", raised: "#21262d", popover: "#161b22", selected: "#21262d", hover: "#1c2128", border: "#30363d", input: "#484f58", foreground: "#e6edf3", muted: "#b1bac4", dim: "#8b949e", accent: "#f778ba", accent_foreground: "#0d1117", solid: "#db2777", solid_foreground: "#ffffff", done: "#3fb950", blocked: "#d29922", working: "#58a6ff", idle: "#8b949e", selection: "#db277733",
 	});
 	// Light: the same roles, and every text role at least 4.5:1 on the surfaces text sits on.
 	const light = read("themes/gentle-shell-light.json").colors;

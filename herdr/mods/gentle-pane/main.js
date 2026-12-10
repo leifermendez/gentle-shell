@@ -47,7 +47,7 @@ export default class GentlePane extends View {
   viewSwitch(c, compact) {
     const seg = (id, icon, label, active, onClick) => h_flex().id(id).items_center().gap(6).px(compact ? 6 : 9).py(2).rounded(6)
       .border(1).border_color(active ? c.lineStrong : "#00000000").when(active, (el) => el.bg(c.selected))
-      .text_size(12).text_color(active ? c.text : c.muted).cursor_pointer().hover((st) => st.text_color(c.text))
+      .text_size(13).text_color(active ? c.text : c.muted).cursor_pointer().hover((st) => st.text_color(c.text))
       .when(Boolean(onClick), (el) => el.on_click(onClick))
       .child(svg(ICON(icon)).size(13).flex_none()).when(!compact, (el) => el.child(label));
     return h_flex().flex_none().ml_auto().p(2).gap(2).border(1).border_color(c.lineStrong).rounded(8)
@@ -71,11 +71,11 @@ export default class GentlePane extends View {
     const compact = Number.isFinite(this.w) && this.w < 420;
     return h_flex().id(`pane-head-${pane}`).size_full().px(14).gap(10).items_center()
       .on_size_change((size, cx) => { if (Math.abs((this.w ?? 0) - size.width) >= 1) { this.w = size.width; cx.notify(); } })
-      .bg(c.chrome).border_b(1).border_color(c.line).font_family(c.sans).text_size(12).text_color(c.muted)
+      .bg(c.chrome).border_b(1).border_color(c.line).font_family(c.sans).text_size(13).text_color(c.muted)
       .on_hover((hovered, cx) => { this.hovered = hovered; cx.notify(); })
       .on_click(() => run("pane.focus", { pane }))
       // The name gives way first on a narrow card: the switch always stays whole.
-      .child(div().min_w(56).flex_shrink_1().max_w(320).truncate().text_size(14).font_weight(600).text_color(c.text).child(name))
+      .child(div().min_w(56).flex_shrink_1().max_w(320).truncate().text_size(15).font_weight(500).text_color(c.text).child(name))
       // A Gentle Shell terminal of this window: the Herdr kind badge, as in the chat header.
       .when(Boolean(feed), (el) => el.child(kindBadge(c, SESSION_KINDS.herdr, "gentle-pane")))
       .when(Boolean(remote), (el) => el.child(kindBadge(c, SESSION_KINDS.remote, "gentle-pane", remote)))

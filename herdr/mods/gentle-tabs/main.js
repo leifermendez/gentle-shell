@@ -73,14 +73,14 @@ export default class GentleTabs extends View {
     const on = tab.active && !outside;
     const [kind, word] = this.tabState(tab);
     const stop = (_e, cx) => cx.stop_propagation();
-    return h_flex().id(`tab-${tab.id}`).relative().h(34).flex_none().max_w(260).overflow_hidden().whitespace_nowrap().px(12).gap(8).items_center()
-      .rounded_tl(8).rounded_tr(8).text_size(12.5).line_height("18.75px").cursor_pointer()
+    return h_flex().id(`tab-${tab.id}`).relative().h(42).flex_none().max_w(260).overflow_hidden().whitespace_nowrap().px(14).gap(8).items_center()
+      .rounded_tl(8).rounded_tr(8).text_size(14).line_height("18.75px").cursor_pointer()
       .when(i <= active, (el) => el.on_size_change((_s, cx) => { this.scroll.scroll_to_item(active); cx.notify(); }))
       .when(on, (el) => el.bg(c.canvas).text_color(c.text)
         // box-shadow: inset 0 2px 0 accent, 1px 0 0 line, -1px 0 0 line.
         .border_l(1).border_r(1).border_color(c.line)
-        .child(div().absolute().top(0).left(0).right(0).h(2).rounded_tl(8).rounded_tr(8).bg(c.accent)))
-      .when(!on, (el) => el.text_color(c.muted).hover((s) => s.text_color(c.text)))
+        .child(div().absolute().top(0).left(0).right(0).h(2).rounded_tl(8).rounded_tr(8).bg(c.cta)))
+      .when(!on, (el) => el.text_color(c.faint).hover((s) => s.text_color(c.text)))
       .on_mouse_down("left", (e, cx) => { stop(e, cx); this.pressed = i; if (e.click_count === 2) run("tab.rename", { id: tab.id }); })
       .on_mouse_up("left", () => {
         const from = this.pressed;
@@ -104,13 +104,13 @@ export default class GentleTabs extends View {
     const [kind] = KIND[live.status] ?? KIND.idle;
     const word = live.label;
     const pane = f.identity?.herdr?.paneId;
-    return h_flex().id(`tab-${s.key}`).relative().h(34).flex_none().max_w(260).overflow_hidden().whitespace_nowrap().px(12).gap(8).items_center()
-      .rounded_tl(8).rounded_tr(8).text_size(12.5).line_height("18.75px").cursor_pointer()
+    return h_flex().id(`tab-${s.key}`).relative().h(42).flex_none().max_w(260).overflow_hidden().whitespace_nowrap().px(14).gap(8).items_center()
+      .rounded_tl(8).rounded_tr(8).text_size(14).line_height("18.75px").cursor_pointer()
       .tooltip(`Runs outside Herdr app${pane ? ` (Herdr ${pane})` : ` (pid ${f.identity?.pid})`}`)
       .when(on, (el) => el.bg(c.canvas).text_color(c.text)
         .border_l(1).border_r(1).border_color(c.line)
-        .child(div().absolute().top(0).left(0).right(0).h(2).rounded_tl(8).rounded_tr(8).bg(c.accent)))
-      .when(!on, (el) => el.text_color(c.muted).hover((st) => st.text_color(c.text)))
+        .child(div().absolute().top(0).left(0).right(0).h(2).rounded_tl(8).rounded_tr(8).bg(c.cta)))
+      .when(!on, (el) => el.text_color(c.faint).hover((st) => st.text_color(c.text)))
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click(() => selectSession(s))
       .child(div().flex_none().tooltip(word).child(stateDot(c, kind)))
@@ -145,10 +145,10 @@ export default class GentleTabs extends View {
     const stop = (_e, cx) => cx.stop_propagation();
     const win = w?.platform === "windows";
     const control = (id, label, tip, action) => div().id(id).size(28).mb(6).flex_none().flex().items_center().justify_center()
-      .rounded(6).text_size(14).text_color(c.muted).tooltip(tip)
+      .rounded(6).text_size(15).text_color(c.muted).tooltip(tip)
       .hover((s) => s.bg(c.selected).text_color(c.text))
       .on_mouse_down("left", stop).on_click(() => run(action)).child(label);
-    return h_flex().id("root").size_full().min_w(0).pl(lights).pr(10).gap(2).items_end().bg(c.chrome).font_family(c.sans)
+    return h_flex().id("root").size_full().min_w(0).pl(lights).pr(16).gap(2).items_end().bg(c.chrome).font_family(c.sans)
       .border_b(1).border_color(c.line)
       .on_mouse_up("left", () => { this.pressed = null; })
       .on_scroll_wheel((e) => { if (Math.abs(e.delta.y) >= 1) run(e.delta.y > 0 ? "tab.prev" : "tab.next"); })
@@ -158,7 +158,7 @@ export default class GentleTabs extends View {
         .on_size_change((_s, cx) => { if (active >= 0) { this.scroll.scroll_to_item(active); cx.notify(); } })
         .children(shown.map((t, i) => this.item(c, t, i, shown, space, active, Boolean(outside))))
         .children(others.map((s) => this.elsewhere(c, s, target?.key === s.key)))
-        .child(div().id("tab-new").size(32).ml(4).mb(4).flex_none().flex().items_center().justify_center().rounded(8).text_color(c.muted)
+        .child(div().id("tab-new").size(32).ml(4).mb(5).flex_none().flex().items_center().justify_center().rounded(8).text_color(c.muted)
           .hover((s) => s.bg(c.selected).text_color(c.text)).tooltip("New Gentle Shell session")
           .on_mouse_down("left", stop)
           // A new Gentle Shell session in the shown session's project folder, else the space's (new-tab.js).

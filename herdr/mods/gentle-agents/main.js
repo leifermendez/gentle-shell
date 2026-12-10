@@ -95,11 +95,11 @@ export default class GentleAgents extends View {
       .when(Boolean(machine), (el) => el.tooltip(`Runs on ${machine}: herdr-core reports its state; its chat and inspector feed stay on that machine`))
       .on_click(() => { followHerdr(); run("pane.focus", { pane: a.pane }); })
       .child(h_flex().h(19.5).min_w(0).overflow_hidden().gap(8).items_center()
-        .child(div().flex_1().min_w(0).truncate().text_size(13).line_height("19.5px").text_color(c.text).child(title(a, tab, feed)))
+        .child(div().flex_1().min_w(0).truncate().text_size(14).line_height("19.5px").text_color(c.text).child(title(a, tab, feed)))
         .child(state(c, kind, label)))
       .child(h_flex().h(17.25).gap(6).items_center().min_w(0).overflow_hidden()
         .child(machine ? kindBadge(c, SESSION_KINDS.remote, MOD, machine) : kindBadge(c, SESSION_KINDS.herdr, MOD))
-        .child(div().min_w(0).truncate().text_size(11.5).line_height("17.25px").text_color(c.muted).child(`${app} · ${a.space_name} · ${a.address}`)));
+        .child(div().min_w(0).truncate().text_size(12).line_height("17.25px").text_color(c.muted).child(`${app} · ${a.space_name} · ${a.address}`)));
   }
 
   // A session outside Herdr app (T11): the same two lines, from its snapshot. Its state: needs you
@@ -117,11 +117,11 @@ export default class GentleAgents extends View {
       .tooltip(`Runs outside Herdr app (${whereLabel(s)}) · ${f.identity?.cwd ?? ""}`)
       .on_click(() => selectSession(s))
       .child(h_flex().h(19.5).min_w(0).overflow_hidden().gap(8).items_center()
-        .child(div().flex_1().min_w(0).truncate().text_size(13).line_height("19.5px").text_color(c.text).child(title))
+        .child(div().flex_1().min_w(0).truncate().text_size(14).line_height("19.5px").text_color(c.text).child(title))
         .child(state(c, kind, label)))
       .child(h_flex().h(17.25).gap(6).items_center().min_w(0).overflow_hidden()
         .child(kindBadge(c, SESSION_KINDS.tui, MOD))
-        .child(div().min_w(0).truncate().text_size(11.5).line_height("17.25px").text_color(c.muted)
+        .child(div().min_w(0).truncate().text_size(12).line_height("17.25px").text_color(c.muted)
           .child(`${projectName(projectOf(f))} · ${sessionCost(Number(f.cost?.total) || 0)} · ${whereLabel(s)}`)));
   }
 
@@ -129,12 +129,12 @@ export default class GentleAgents extends View {
   head(c, kind, n, first) {
     return h_flex().flex_none().px(6).pt(first ? 0 : 12).pb(6).items_center().justify_between()
       .child(eyebrow(c, `${kind.label} · ${kind.section}`))
-      .child(div().font_family(c.mono).text_size(11.5).line_height("17.25px").text_color(c.muted).child(String(n)));
+      .child(div().font_family(c.mono).text_size(12).line_height("17.25px").text_color(c.muted).child(String(n)));
   }
 
   // An empty section: one calm line.
   none(c, text) {
-    return div().flex_none().px(6).pb(4).text_size(12).line_height("18px").text_color(c.faint).child(text);
+    return div().flex_none().px(6).pb(4).text_size(13).line_height("18px").text_color(c.faint).child(text);
   }
 
   compact(c, a, i, feed) {
@@ -167,11 +167,11 @@ export default class GentleAgents extends View {
       .sort((x, y) => (RANK[statusOf(y.feed)] ?? 0) - (RANK[statusOf(x.feed)] ?? 0) || String(y.feed.updatedAt).localeCompare(String(x.feed.updatedAt)));
     const herdrOn = (a) => (shown ? shown.terminal?.address === a.address : a.focused);
     if (collapsed) {
-      return v_flex().id("root").size_full().min_h(0).bg(c.chrome).font_family(c.sans).text_size(13).pt(10).pb(6)
+      return v_flex().id("root").size_full().min_h(0).bg(c.chrome).font_family(c.sans).text_size(14).pt(10).pb(6)
         .child(v_flex().id("ag-list").flex_1().min_h(0).overflow_y_scrollbar().children(list.map((a, i) => this.compact(c, a, i, feedOf.get(a.address)))));
     }
     // Two sections, one scroll: this window's Herdr terminals, then TUIs in other terminals.
-    return v_flex().id("root").size_full().min_h(0).bg(c.chrome).font_family(c.sans).text_size(13)
+    return v_flex().id("root").size_full().min_h(0).bg(c.chrome).font_family(c.sans).text_size(14)
       .pt(10).px(10).pb(6)
       .child(v_flex().id("ag-list").flex_1().min_h(0).overflow_y_scrollbar()
         .child(this.head(c, SESSION_KINDS.herdr, list.length, true))
