@@ -160,6 +160,25 @@ reporter (Gentle Shell's own, or Herdr's managed bridge; see [Herdr lifecycle br
 remains lifecycle authority, and summaries carry its agent label (`gentle-shell` or `pi`). Reports invoke `HERDR_BIN_PATH` when supplied,
 otherwise `herdr` from `PATH`, without a shell.
 
+## Bit summary (Herdr desktop)
+
+Bit is the mascot in the Gentle Shell Desktop chat (Herdr app only, never the
+TUI) that shows a three-line summary of the session: how it is going, the task by
+its short name, and the next steps. The gear opens **Configure Bit**: the model
+(`auto`, the cheapest connected provider, or one you pick), the refresh trigger
+(when the todos change, also when a command ends, or only on demand) and the
+daily cap (2 USD by default, up to 100).
+
+The extension writes each summary with one small model call, never more than one
+every 30 seconds, never while the session has been idle for 15 minutes and never
+once today's spend reaches the cap. It sends only the todos, the agent's last
+reply and the PR state; the GitHub side is read with `gh pr view` for the
+branch's PR and the internal `bbc daily` report for its checks. Preferences live
+as `model`, `dailyCapUsd` and `refresh` in `bit-summary.json` in the active
+launch's Gentle Pi config home; spend and measured latency live in
+`bit-summary-usage.json` beside it. A malformed or unreadable file is refused and
+left unchanged. The chat hides Bit when a session publishes no `bit` field.
+
 ## Navigation
 
 - [Capabilities](#capability-reference)
