@@ -13,7 +13,7 @@ export default class GentleTokens extends View {
       .child(div().size(14).rounded(4).border(1).border_color(c.lineStrong).bg(c[name] ?? HEX[name]))
       .child(div().w(90).text_color(c.text).child(name))
       .child(div().font_family(c.mono).text_color(c.muted).child(`${c[name] ?? "—"}  (artboard ${HEX[name] ?? "—"})`));
-    return v_flex().size_full().p(14).gap(4).bg(c.chrome).font_family(c.sans).text_size(12)
+    return v_flex().size_full().p(14).gap(4).bg(c.chrome).font_family(c.sans).text_size(13)
       .child(eyebrow(c, "Gentle Shell Desktop tokens"))
       .children(Object.keys(HEX).map(row));
   }

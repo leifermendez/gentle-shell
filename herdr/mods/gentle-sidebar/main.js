@@ -3,7 +3,7 @@
 // (mod.clone semantics: the same two-part mod, `props.part` picks the part) and restyled.
 //
 // props: { part: "brand" | "usage" }
-//   brand  `.brand` (l.226-230): 46px row, mark + "Gentle Shell", left room for the traffic lights.
+//   brand  `.brand` (l.226-230): 52px row, the BuilderBot logo, left room for the traffic lights.
 //   usage  `.sb-foot` (l.244-248): "Plan usage · <plan>", one bar per window, the reset line, a
 //          refresh and a gear.
 // Data: the shown Gentle Shell session's snapshot `usage` (docs/desktop-feed.md), wherever it runs
@@ -24,11 +24,22 @@
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
 import { layout, props, run, window } from "herdr";
-import { tokens, eyebrow, bar, until, windowLabel } from "./tokens.js";
+import { tokens, eyebrow, bar, until, windowLabel, isDark } from "./tokens.js";
 import { FeedSource } from "./snapshot.js";
 import { sendAction, errorText } from "./actions.js";
 
 const ICON = (name) => `mods/gentle-sidebar/icons/${name}.svg`;
+
+// The BuilderBot logo `h` px high in the brand kit's single-colour variant (word colour on each
+// appearance): symbol and word share the official 493.67 × 88 viewBox. The gradient symbol needs
+// image(), which does not paint inside these mods.
+function logo(h) {
+  const ink = isDark() ? "#ecebe2" : "#131313";
+  return div().relative().flex_none().h(h).w(Math.round((h * 493.67) / 88))
+    .child(svg(ICON("logo-symbol")).absolute().top(0).left(0).size_full().text_color(ink))
+    .child(svg(ICON("logo-word")).absolute().top(0).left(0).size_full().text_color(ink));
+}
+
 // .sb-foot: padding 10 / 12, gap 7; the eyebrow (15.4px + 1px of leading) and 17.25px rows.
 const PAD = 10 + 12;
 const EYEBROW = 16.25;
@@ -69,11 +80,10 @@ export default class GentleSidebar extends View {
 
   brand(c) {
     const w = window();
-    // .brand padding 0 14px 0 78px: the macOS traffic lights sit in the first 78px.
+    // .brand padding 0 16px (78px on the left: the macOS traffic lights sit there), 22px logo.
     const lights = w?.platform === "macos" && !w?.fullscreen;
-    return h_flex().id("brand").size_full().bg(c.chrome).font_family(c.sans).items_center().gap(10).pr(14).pl(lights ? 78 : 14)
-      .child(svg(ICON("mark")).size(26).flex_none().text_color(c.accent))
-      .child(div().font_weight(700).text_size(13).line_height("19.5px").text_color(c.text).child("Gentle Shell"));
+    return h_flex().id("brand").size_full().bg(c.chrome).border_b(1).border_color(c.line).items_center().pr(16).pl(lights ? 78 : 16)
+      .child(logo(22));
   }
 
   // The panel's `r`: the session's usage owner refetches (the snapshot follows).
@@ -111,18 +121,18 @@ export default class GentleSidebar extends View {
     // A label longer than 22px (a named limit) takes the room it needs, up to half the row.
     const wide = own.some((w) => w.label.length > 3) || others.length > 0;
     const row = (w, i, key) => h_flex().id(`usage-${key}-${i}`).h(17.25).min_w(0).overflow_hidden().gap(8).items_center()
-      .child(div().when(!wide, (el) => el.w(22)).when(wide, (el) => el.min_w(22).max_w(110)).flex_none().truncate().font_family(c.mono).text_size(11)
+      .child(div().when(!wide, (el) => el.w(22)).when(wide, (el) => el.min_w(22).max_w(110)).flex_none().truncate().font_family(c.mono).text_size(12)
         .text_color(w.reached ? c.err : c.muted).child(w.label))
       .child(bar(c, w.pct, key === "own" && i === 0 ? "accent" : null))
-      .child(div().w(36).flex_none().text_right().font_family(c.mono).text_size(11.5).text_color(c.text).child(`${Math.round(w.pct)}%`));
+      .child(div().w(36).flex_none().text_right().font_family(c.mono).text_size(12).text_color(c.text).child(`${Math.round(w.pct)}%`));
     const lines = [];
     own.slice(0, MAX_LINES).forEach((w, i) => lines.push(row(w, i, "own")));
     // The other providers the TUI panel lists: their windows, else the panel's note.
     for (const p of others) {
       if (lines.length >= MAX_LINES - 1) break;
       const rows = windowRows(p);
-      lines.push(h_flex().id(`usage-p-${p.provider}`).h(17.25).min_w(0).overflow_hidden().whitespace_nowrap().gap(6).items_center().text_size(11.5).text_color(c.muted)
-        .child(div().flex_none().max_w(rows.length ? "100%" : "60%").truncate().font_family(c.mono).text_size(11).child(p.plan ? `${p.provider} · ${p.plan}` : p.provider))
+      lines.push(h_flex().id(`usage-p-${p.provider}`).h(17.25).min_w(0).overflow_hidden().whitespace_nowrap().gap(6).items_center().text_size(12).text_color(c.muted)
+        .child(div().flex_none().max_w(rows.length ? "100%" : "60%").truncate().font_family(c.mono).text_size(12).child(p.plan ? `${p.provider} · ${p.plan}` : p.provider))
         .when(!rows.length, (el) => el.child(div().min_w(0).truncate().text_color(c.faint).child(noteText(p.note) || p.status || ""))));
       rows.slice(0, Math.max(0, MAX_LINES - 1 - lines.length)).forEach((w, i) => lines.push(row(w, i, p.provider)));
     }
@@ -141,10 +151,10 @@ export default class GentleSidebar extends View {
             : reset ? `${first.label} resets ${reset}` : "";
     this.fit(lines.length + 2); // + the reset line and Add machine
     return v_flex().id("usage").size_full().bg(c.chrome).font_family(c.sans).border_t(1).border_color(c.line)
-      .pt(10).px(16).pb(12).gap(7).text_size(12)
+      .pt(10).px(16).pb(12).gap(7).text_size(13)
       .child(eyebrow(c, plan))
       .children(lines)
-      .child(h_flex().h(17.25).min_w(0).overflow_hidden().gap(8).items_center().justify_between().text_size(11.5).line_height("17.25px").text_color(this.error ? c.err : c.muted)
+      .child(h_flex().h(17.25).min_w(0).overflow_hidden().gap(8).items_center().justify_between().text_size(12).line_height("17.25px").text_color(this.error ? c.err : c.muted)
         .child(div().min_w(0).flex_1().truncate().child(note))
         .when(Boolean(feed), (el) => el.child(div().id("usage-refresh").flex_none().text_color(c.muted).cursor_pointer()
           .when(this.busy, (d) => d.opacity(0.5))
@@ -156,7 +166,7 @@ export default class GentleSidebar extends View {
           .tooltip("Settings").on_click(() => run("app.settings"))
           .child(svg(ICON("gear")).size(13))))
       // Herdr's Add machine (workspace-chrome): another computer over ssh, its spaces in Projects.
-      .child(h_flex().id("add-machine").h(17.25).min_w(0).overflow_hidden().gap(8).items_center().text_size(11.5).line_height("17.25px")
+      .child(h_flex().id("add-machine").h(17.25).min_w(0).overflow_hidden().gap(8).items_center().text_size(12).line_height("17.25px")
         .text_color(c.muted).cursor_pointer().hover((s) => s.text_color(c.text))
         .tooltip("Add a machine you reach over ssh: its projects and Gentle Shell sessions show here")
         .on_click(() => run("mod.open", { name: "machine-add" }))

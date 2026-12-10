@@ -141,12 +141,12 @@ export default class GentleSpaces extends View {
       // [aria-current] box-shadow: inset 2px 0 0 accent.
       .when(on, (el) => el.child(div().absolute().left(0).top(0).bottom(0).w(2).bg(c.accent)))
       .child(div().size(22).flex_none().rounded(6).bg(c.raised).flex().items_center().justify_center()
-        .font_family(c.mono).font_weight(700).text_size(10.5).line_height("10.5px").text_color(on ? c.accentSoft : c.muted)
+        .font_family(c.mono).font_weight(500).text_size(11).line_height("10.5px").text_color(on ? c.accentSoft : c.muted)
         .child(initials(w.name)))
       .child(v_flex().flex_1().min_w(0)
-        .child(div().truncate().text_size(13).line_height("19.5px").text_color(c.text).child(w.name))
-        .child(div().truncate().text_size(11.5).line_height("17.25px").text_color(c.muted).child(small)))
-      .when((info?.need ?? 0) > 0, (el) => el.child(div().flex_none().font_family(c.mono).font_weight(600).text_size(11).line_height("11px").text_color(c.warn)
+        .child(div().truncate().text_size(14).line_height("19.5px").text_color(c.text).child(w.name))
+        .child(div().truncate().text_size(12).line_height("17.25px").text_color(c.muted).child(small)))
+      .when((info?.need ?? 0) > 0, (el) => el.child(div().flex_none().font_family(c.mono).font_weight(500).text_size(12).line_height("11px").text_color(c.warn)
         .tooltip(`${plural(info.need, "session")} need${info.need === 1 ? "s" : ""} you`).child(String(info.need))));
   }
 
@@ -161,12 +161,12 @@ export default class GentleSpaces extends View {
       .on_click(() => selectSession(pick))
       .when(on, (el) => el.child(div().absolute().left(0).top(0).bottom(0).w(2).bg(c.accent)))
       .child(div().size(22).flex_none().rounded(6).bg(c.raised).flex().items_center().justify_center()
-        .font_family(c.mono).font_weight(700).text_size(10.5).line_height("10.5px").text_color(on ? c.accentSoft : c.muted)
+        .font_family(c.mono).font_weight(500).text_size(11).line_height("10.5px").text_color(on ? c.accentSoft : c.muted)
         .child(initials(info.name)))
       .child(v_flex().flex_1().min_w(0)
-        .child(div().truncate().text_size(13).line_height("19.5px").text_color(c.text).child(info.name))
-        .child(div().truncate().text_size(11.5).line_height("17.25px").text_color(c.muted).child(`${kinds(info)} · ${money(info.cost)}`)))
-      .when(info.need > 0, (el) => el.child(div().flex_none().font_family(c.mono).font_weight(600).text_size(11).line_height("11px").text_color(c.warn)
+        .child(div().truncate().text_size(14).line_height("19.5px").text_color(c.text).child(info.name))
+        .child(div().truncate().text_size(12).line_height("17.25px").text_color(c.muted).child(`${kinds(info)} · ${money(info.cost)}`)))
+      .when(info.need > 0, (el) => el.child(div().flex_none().font_family(c.mono).font_weight(500).text_size(12).line_height("11px").text_color(c.warn)
         .tooltip(`${plural(info.need, "session")} need${info.need === 1 ? "s" : ""} you`).child(String(info.need))));
   }
 
@@ -179,11 +179,11 @@ export default class GentleSpaces extends View {
     const word = g.name ? STATE_WORD[g.state] : "";
     const tone = g.state === "ready" ? c.ok : g.state === "loading" ? c.muted : c.warn;
     return h_flex().id(`machine-${id}`).h(MACHINE).flex_none().px(6).gap(7).items_center().rounded(6)
-      .font_family(c.mono).text_size(11).line_height("15.4px").text_color(c.muted)
+      .font_family(c.mono).text_size(12).line_height("15.4px").text_color(c.muted)
       .tooltip(g.name ? `${g.name} · ${word}${off ? " · click for Settings › Machines" : ""}` : "This computer")
       .when(off, (el) => el.cursor_pointer().hover((s) => s.bg(c.selected)).on_click(() => run("app.settings", { section: "machines" })))
       .child(svg(`mods/gentle-spaces/icons/${g.name ? "server" : "monitor"}.svg`).size(13).flex_none())
-      .child(div().flex_1().min_w(0).truncate().font_weight(600).child(String(g.name ?? "This computer").toUpperCase()))
+      .child(div().flex_1().min_w(0).truncate().font_weight(500).child(String(g.name ?? "This computer").toUpperCase()))
       .when(Boolean(word), (el) => el.child(div().flex_none().text_color(tone).child(word)))
       .when(!off, (el) => el.child(div().id(`machine-new-${id}`).size(20).flex_none().flex().items_center().justify_center().rounded(5)
         .cursor_pointer().hover((s) => s.bg(c.selected).text_color(c.text))
@@ -197,7 +197,7 @@ export default class GentleSpaces extends View {
     const id = g.name ?? "local";
     const off = g.state !== "ready";
     return h_flex().id(`machine-empty-${id}`).h(EMPTY).flex_none().px(6).gap(7).items_center().rounded(6)
-      .text_size(12).line_height("18px").text_color(c.faint)
+      .text_size(13).line_height("18px").text_color(c.faint)
       .when(!off, (el) => el.cursor_pointer().hover((s) => s.bg(c.selected).text_color(c.text))
         .on_click(() => run("space.new", { machine: g.name ?? "" }))
         .child(svg("mods/gentle-spaces/icons/plus.svg").size(11).flex_none()).child("New space there"))
@@ -224,11 +224,11 @@ export default class GentleSpaces extends View {
       .tooltip(`${w.need.word}: ${w.need.reason}`)
       .on_click(() => selectSession(s))
       .child(h_flex().h(19.5).min_w(0).overflow_hidden().gap(8).items_center()
-        .child(div().flex_1().min_w(0).truncate().text_size(13).line_height("19.5px").text_color(c.text).child(name))
-        .child(div().flex_none().font_family(c.mono).font_weight(600).text_size(10.5).line_height("13.5px").text_color(c.warn).child(w.need.word.toUpperCase())))
+        .child(div().flex_1().min_w(0).truncate().text_size(14).line_height("19.5px").text_color(c.text).child(name))
+        .child(div().flex_none().font_family(c.mono).font_weight(500).text_size(11).line_height("13.5px").text_color(c.warn).child(w.need.word.toUpperCase())))
       .child(h_flex().h(17.25).gap(6).items_center().min_w(0).overflow_hidden()
         .child(kindBadge(c, kind, MOD, machine))
-        .child(div().min_w(0).truncate().text_size(11.5).line_height("17.25px").text_color(c.muted).child(w.need.reason)));
+        .child(div().min_w(0).truncate().text_size(12).line_height("17.25px").text_color(c.muted).child(w.need.reason)));
   }
 
   needs(c, waits, shownKey, collapsed) {
@@ -238,15 +238,15 @@ export default class GentleSpaces extends View {
           .hover((s) => s.bg(c.selected)).tooltip(`${plural(waits.length, "session")} need${waits.length === 1 ? "s" : ""} you`)
           .on_click(() => selectSession(waits[0].session))
           .child(div().size(5).rounded(3).bg(c.warn))
-          .child(div().font_family(c.mono).text_size(11).text_color(c.warn).child(String(waits.length))));
+          .child(div().font_family(c.mono).text_size(12).text_color(c.warn).child(String(waits.length))));
     }
     const more = waits.length - NEED_ROWS;
     return v_flex().id("needs").flex_none().mb(NEED_GAP)
       .child(h_flex().h(NEED_HEAD).flex_none().px(6).pb(6).items_center().justify_between()
         .child(eyebrow(c, "Needs you", c.warn))
-        .child(div().font_family(c.mono).text_size(11.5).line_height("17.25px").text_color(c.warn).child(String(waits.length))))
+        .child(div().font_family(c.mono).text_size(12).line_height("17.25px").text_color(c.warn).child(String(waits.length))))
       .children(waits.slice(0, NEED_ROWS).map((w) => this.needRow(c, w, w.key === shownKey)))
-      .when(more > 0, (el) => el.child(div().h(NEED_MORE).flex_none().px(6).text_size(11.5).line_height("17.25px").text_color(c.muted)
+      .when(more > 0, (el) => el.child(div().h(NEED_MORE).flex_none().px(6).text_size(12).line_height("17.25px").text_color(c.muted)
         .child(`+${more} more waiting`)));
   }
 
@@ -277,7 +277,7 @@ export default class GentleSpaces extends View {
     const outside = shown && !shown.terminal && shown.feed ? projectOf(shown.feed) : null;
     const outsideSpace = outside ? spaceFor(outside, sp) : null;
     const isOn = (w) => (outside ? outsideSpace?.id === w.id : w.active);
-    return v_flex().id("root").size_full().min_h(0).bg(c.chrome).font_family(c.sans).text_size(13)
+    return v_flex().id("root").size_full().min_h(0).bg(c.chrome).font_family(c.sans).text_size(14)
       .pt(PAD_TOP).px(collapsed ? 0 : 10).pb(PAD_BOTTOM)
       .when(waits.length > 0, (el) => el.child(this.needs(c, waits, shown ? shown.key : null, collapsed)))
       .child(h_flex().h(HEADER).flex_none().px(6).pb(6).items_center().justify_between()

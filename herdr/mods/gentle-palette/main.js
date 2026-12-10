@@ -281,12 +281,12 @@ export default class GentlePalette extends View {
       if (i === this.at) selectedChild = kids.length;
       kids.push(this.row(c, r, i === this.at, i));
     });
-    if (!rows.length) kids.push(div().px(8).py(10).text_size(12.5).text_color(c.muted).child(this.feed().feed ? "No command matches." : "No Gentle Shell session here. Start one with + in the tab bar."));
+    if (!rows.length) kids.push(div().px(8).py(10).text_size(13).text_color(c.muted).child(this.feed().feed ? "No command matches." : "No Gentle Shell session here. Start one with + in the tab bar."));
     this.scroll.scroll_to_item(selectedChild);
     const { feed } = this.feed();
     const name = feed?.identity?.sessionName || null;
     return v_flex().id("palette").track_focus(this.handle).w_full().p(6).gap(6)
-      .bg(c.raised).text_color(c.text).font_family(c.sans).text_size(13).line_height(1.5)
+      .bg(c.raised).text_color(c.text).font_family(c.sans).text_size(14).line_height(1.5)
       .on_key_down((e, cx) => {
         if (e.key === "escape") { this.close(); cx.stop_propagation(); return; }
         if (e.key === "down") this.at = (this.at + 1) % Math.max(1, rows.length);
@@ -298,13 +298,13 @@ export default class GentlePalette extends View {
       // The search field: .field's look (1px accent when focused, radius 12, background fill).
       .child(h_flex().flex_none().h(38).px(10).gap(8).items_center().rounded(12).border(1).border_color(c.accent).bg(c.card)
         .child(icon("search", 15).text_color(c.muted))
-        .child(Input.new(this.input).flex_1().h_full().text_size(13.5).text_color(c.text))
-        .when(Boolean(name), (el) => el.child(div().flex_none().max_w(180).truncate().text_size(12).text_color(c.muted).child(name)))
+        .child(Input.new(this.input).flex_1().h_full().text_size(14).text_color(c.text))
+        .when(Boolean(name), (el) => el.child(div().flex_none().max_w(180).truncate().text_size(13).text_color(c.muted).child(name)))
         .child(kbd(c, "Esc")))
       // A popup is as tall as its content: the list has a fixed height (about 12 rows).
       .child(v_flex().id("palette-list").flex_none().h(LIST_H).overflow_y_scrollbar().track_scroll(this.scroll).children(kids))
-      .when(Boolean(this.error), (el) => el.child(div().px(8).text_size(12).text_color(c.err).child(this.error)))
-      .child(h_flex().flex_none().px(8).pt(2).gap(14).items_center().text_size(11.5).text_color(c.muted)
+      .when(Boolean(this.error), (el) => el.child(div().px(8).text_size(13).text_color(c.err).child(this.error)))
+      .child(h_flex().flex_none().px(8).pt(2).gap(14).items_center().text_size(12).text_color(c.muted)
         .child(h_flex().gap(3).items_center().child(kbd(c, "↑↓")).child("move"))
         .child(h_flex().gap(3).items_center().child(kbd(c, "Enter")).child("run"))
         .child(div().flex_1())
@@ -324,10 +324,10 @@ export default class GentlePalette extends View {
       .child(div().w(18).h(18).flex_none().flex().items_center().justify_center()
         .child(r.checked ? icon("check", 13).text_color(c.accent) : icon(r.icon, 13).text_color(r.tone ? color : c.muted)))
       .child(h_flex().flex_1().min_w(0).items_baseline().gap(10)
-        .child(div().flex_none().font_weight(600).text_size(13).text_color(color)
-          .when(Boolean(r.mono), (el) => el.font_family(c.mono).text_size(12.5)).child(r.label))
-        .when(Boolean(r.detail), (el) => el.child(div().flex_1().min_w(0).truncate().text_size(12).text_color(c.muted).child(r.detail))))
+        .child(div().flex_none().font_weight(500).text_size(14).text_color(color)
+          .when(Boolean(r.mono), (el) => el.font_family(c.mono).text_size(13)).child(r.label))
+        .when(Boolean(r.detail), (el) => el.child(div().flex_1().min_w(0).truncate().text_size(13).text_color(c.muted).child(r.detail))))
       .when(Boolean(r.key), (el) => el.child(kbd(c, r.key)))
-      .when(!r.key && Boolean(r.tag), (el) => el.child(div().flex_none().font_family(c.mono).text_size(10.5).text_color(c.faint).child(r.tag)));
+      .when(!r.key && Boolean(r.tag), (el) => el.child(div().flex_none().font_family(c.mono).text_size(11).text_color(c.faint).child(r.tag)));
   }
 }
