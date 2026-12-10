@@ -31,9 +31,9 @@ Design references: `design/bit/01-summary.dc.html`, `design/bit/02-states.dc.htm
 ## Tasks
 
 - T0 — S13 — inline — create the issue — done (https://github.com/leifermendez/gentle-shell/issues/1)
-- T1 — S3-S10, S12, S14, S16 — delegated (Writer trigger (a): parallel with T2+T3, disjoint surfaces, each 100+ lines) — extension: `lib/bit-summary.ts` (state, Auto pick, prompt, parse), `lib/bit-summary-store.ts` (settings + usage), `lib/bit-summary-pr.ts` (`gh pr view` + `bbc daily`, 60 s cache), `lib/bit-summary-engine.ts` (throttle 30 s, idle 15 min, cap, coalescing pump, registry call), snapshot `bit` field in `lib/desktop-feed.ts`, engine wiring in `extensions/gentle-desktop-feed.ts`, both actions in `lib/desktop-feed-actions.ts`; tests `tests/bit-summary.test.ts`, `tests/desktop-feed-bit.test.ts` — done
-- T2+T3 — S1, S2, S5-S8, S11, S12, S14-S16 — delegated (same trigger; one writer because both live in gentle-chat) — mod: `herdr/mods/gentle-chat/bit.js` (pure view model), `bit-view.js` (avatar, bubble, panel), 14 icons, 7-line mount in `main.js`; tests `tests/gentle-chat-bit.test.ts`, `tests/gentle-chat-bit-view.test.ts` — done
-- T4 — all — inline — docs (`docs/desktop-feed.md`, `docs/gentle-shell-desktop.md`, `docs/readme-reference.md`) — done
+- T1 — S3-S10, S12, S14, S16 — delegated (Writer trigger (a)) — commit c6128c7ca — extension: `lib/bit-summary.ts` (state, Auto pick, prompt, parse), `lib/bit-summary-store.ts` (settings + usage), `lib/bit-summary-pr.ts` (`gh pr view` + `bbc daily`, 60 s cache), `lib/bit-summary-engine.ts` (throttle 30 s, idle 15 min, cap, coalescing pump, registry call), snapshot `bit` field in `lib/desktop-feed.ts`, engine wiring in `extensions/gentle-desktop-feed.ts`, both actions in `lib/desktop-feed-actions.ts`; tests `tests/bit-summary.test.ts`, `tests/desktop-feed-bit.test.ts` — done
+- T2+T3 — S1, S2, S5-S8, S11, S12, S14-S16 — delegated (same trigger) — commit 9d37ab780 — mod: `herdr/mods/gentle-chat/bit.js` (pure view model), `bit-view.js` (avatar, bubble, panel), 14 icons, 7-line mount in `main.js`; tests `tests/gentle-chat-bit.test.ts`, `tests/gentle-chat-bit-view.test.ts` — done
+- T4 — all — inline — commit 0c703f44c — docs (`docs/desktop-feed.md`, `docs/gentle-shell-desktop.md`, `docs/readme-reference.md`) — done
 
 ## Log
 
