@@ -15,8 +15,8 @@ ${extra}
 export const ${names.map((n) => `${n} = noop`).join(", ")};
 `)}`;
 const MODULES: Record<string, string> = {
-	"gpui-kit": stub(["div", "svg"], "export class View {}"),
-	"gpui-base": stub(["v_flex", "h_flex", "TextView", "Textarea", "Popover", "TextareaState", "ScrollHandle"]),
+	"gpui-kit": stub(["div", "svg", "image"], "export class View {}"),
+	"gpui-base": stub(["v_flex", "h_flex", "TextView", "Textarea", "Popover", "TextareaState", "ScrollHandle", "Input", "InputState"]),
 	herdr: stub(["agents", "props", "layout", "hc", "run", "setShared", "shared", "theme", "watchFolder", "nextCommand", "openOverlay",
 		"readTextFile", "writeTextFile", "terminals", "panes", "focused", "home", "exec", "fonts", "settings"]),
 };
