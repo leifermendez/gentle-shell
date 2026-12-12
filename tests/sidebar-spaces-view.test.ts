@@ -171,7 +171,7 @@ test("S6: tabs filter by state with their counts; each workspace has a dot per o
 	let drawn = await render(host);
 	for (const label of ["All", "In progress", "Waiting", "Done"]) assert.ok(drawn.includes(label), label);
 	const count = (id: string) => drawn.slice(drawn.indexOf(`tab-count-${id}`)).find((d) => /^\d+$/.test(d));
-	assert.deepEqual([count("progress"), count("waiting"), count("done")], ["2", "2", "1"], "2 in progress (a, c), 2 waiting (b, e), 1 done (d)");
+	assert.deepEqual([count("all"), count("progress"), count("waiting"), count("done")], ["5", "2", "2", "1"], "5 threads: 2 in progress (a, c), 2 waiting (b, e), 1 done (d)");
 	assert.ok(drawn.includes("dot-s1-progress") && drawn.includes("dot-s1-blocked") && !drawn.includes("dot-s1-waiting"));
 	drawn = await render(host, (v) => { v.filter = "done"; });
 	assert.ok(drawn.includes(T("d")));
@@ -188,6 +188,26 @@ test("agent.next / agent.prev keep following the list: Herdr agents in the order
 	const host = makeHost(scene());
 	await render(host);
 	assert.deepEqual(host.order.at(-1), ["t1", "t2", "t4", "t3"]);
+});
+
+test("agent.next / agent.prev follow the rendered order when spaces are grouped by machine", async () => {
+	const s = scene();
+	(s.spaces[0] as { machine?: string }).machine = "mini";
+	const host = makeHost(s);
+	const drawn = await render(host);
+	assert.ok(drawn.indexOf("space-s2") < drawn.indexOf("space-s1"), "this computer's group first");
+	assert.deepEqual(host.order.at(-1), ["t3", "t1", "t2", "t4"]);
+});
+
+test("the sidebar's view state lives under its own localStorage keys; an unknown saved filter shows All", async () => {
+	const host = makeHost(scene());
+	await render(host, (v) => { v.filter = "done"; v.save(); });
+	const storage = (globalThis as any).localStorage;
+	assert.equal(storage.getItem("gentle-spaces.filter"), JSON.stringify("done"));
+	assert.equal(storage.getItem("filter"), null, "no bare key other mods could share");
+	storage.setItem("gentle-spaces.filter", JSON.stringify("bogus"));
+	const drawn = await render(host);
+	assert.ok(drawn.includes(T("a")) && drawn.includes(T("c")), "falls back to All");
 });
 
 test("S9: the layout's sidebar drops the separate agents block; the list takes the room", () => {

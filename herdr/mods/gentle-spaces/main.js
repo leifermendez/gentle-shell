@@ -79,17 +79,21 @@ function agentTitle(a, tab, feed) {
 // A thread's kind (snapshot.js SESSION_KINDS): a Herdr agent here or on another machine, or a TUI.
 const kindOf = (t) => (!t.agent ? SESSION_KINDS.tui : machineOf(t.agent.address) ? SESSION_KINDS.remote : SESSION_KINDS.herdr);
 
+// localStorage is shared by every mod of the app: this view's keys carry its name.
+const STORE = "gentle-spaces.";
 function load(key, fallback) {
-  try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback; } catch { return fallback; }
+  try { return JSON.parse(localStorage.getItem(STORE + key) ?? "null") ?? fallback; } catch { return fallback; }
 }
 
 export default class GentleSpaces extends View {
   init(_props, cx) {
     this.pressed = null;
     this.over = null;
-    this.filter = load("filter", "all");
-    this.closed = new Set(load("closed", []));
-    this.expanded = new Set(load("expanded", []));
+    const filter = load("filter", "all");
+    this.filter = FILTERS.some((f) => f.id === filter) ? filter : "all";
+    const ids = (v) => (Array.isArray(v) ? v.filter((id) => typeof id === "string") : []);
+    this.closed = new Set(ids(load("closed", [])));
+    this.expanded = new Set(ids(load("expanded", [])));
     this.order = "";
     this.timed = false;
     this.source = new FeedSource();
@@ -98,9 +102,9 @@ export default class GentleSpaces extends View {
   }
 
   save() {
-    localStorage.setItem("filter", JSON.stringify(this.filter));
-    localStorage.setItem("closed", JSON.stringify([...this.closed]));
-    localStorage.setItem("expanded", JSON.stringify([...this.expanded]));
+    localStorage.setItem(`${STORE}filter`, JSON.stringify(this.filter));
+    localStorage.setItem(`${STORE}closed`, JSON.stringify([...this.closed]));
+    localStorage.setItem(`${STORE}expanded`, JSON.stringify([...this.expanded]));
   }
 
   toggle(set, id, cx) {
@@ -169,7 +173,7 @@ export default class GentleSpaces extends View {
     return h_flex().id("tabs").flex_none().h(30).p(2).gap(2).mb(8).rounded(8).bg(c.raised)
       .children(FILTERS.map((f) => {
         const on = this.filter === f.id;
-        const count = f.id === "all" ? 0 : n[f.id];
+        const count = n[f.id];
         return h_flex().id(`tab-${f.id}`).flex_auto().min_w(0).h_full().gap(4).px(4).items_center().justify_center().rounded(6).cursor_pointer()
           .text_size(12).line_height("16px").text_color(on ? c.text : c.muted)
           .when(on, (el) => el.bg(c.chrome))
@@ -386,11 +390,18 @@ export default class GentleSpaces extends View {
     const all = [...by.values()].flat();
     const waits = inbox(all);
     this.timed = all.some((t) => t.since !== null);
-    this.follow([...sp.map((w) => w.id), ...projects.map((p) => p.id)], by);
-    if (narrow()) return this.compact(c, sp, waits, by);
+    const plain = [...sp.map((w) => w.id), ...projects.map((p) => p.id)];
+    if (narrow()) {
+      this.follow(plain, by);
+      return this.compact(c, sp, waits, by);
+    }
     // S14: grouped by machine once one is not this computer (machines.js); null keeps the plain list.
     let groups = null;
     try { groups = machineGroups(sp, machines()); } catch { groups = null; }
+    // agent.next / agent.prev follow the rows below: by machine group, this computer's projects last in its group.
+    this.follow(groups
+      ? groups.flatMap((g) => [...g.spaces.map((w) => w.id), ...(g.name === null ? projects.map((p) => p.id) : [])])
+      : plain, by);
     // The highlighted workspace is the shown session's (snapshot.js targetSession): a session outside
     // Herdr app shows its own project, else Herdr's shown space.
     const shown = this.source.target(this.last);
