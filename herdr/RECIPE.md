@@ -88,7 +88,8 @@ sans and a mono stack, chosen at run time from `fonts()`.
   (`herdr/themes/`, S14): the dark theme file's `colors` set the Herdr theme roles to the colours
   above, the light one to the light palette (`FIDELITY-light.md`); no root `colors`, which would
   apply in both appearances.
-  Sidebar `column` (`brand`, `spaces`, `agents`, `sidebar-footer` blocks); work `column` (`tabs`
+  Sidebar `column` (`brand`, `spaces`, `sidebar-footer` blocks; `spaces` takes the room left, #7);
+  work `column` (`tabs`
   block, `work-body` row with the `views` stack and the `panel` column, `status` block). The
   `views` stack is `chat` (mod `gentle-chat`, props `{ stack: "views", self: "chat", other: "main" }`)
   over `main` (`content: { tab: "active", pane: { lone: true, … } }`). No `"header": "tabs"` on any
@@ -98,8 +99,8 @@ sans and a mono stack, chosen at run time from `fonts()`.
   | Mod | Region | Notes |
   |---|---|---|
   | `gentle-sidebar` | Brand and Plan usage (`props.part`) | adapted from `workspace-chrome` |
-  | `gentle-spaces` | Projects | cloned from `spaces` |
-  | `gentle-agents` | Agents | cloned from `agents`; keeps `setAgentOrder` |
+  | `gentle-spaces` | Tabs, Needs you, Projects with their thread cards | cloned from `spaces`; thread model in `threads.js`; sets `setAgentOrder` (#7) |
+  | `gentle-agents` | Agents (not in this layout since #7) | cloned from `agents`; its threads now show under each project in `gentle-spaces` |
   | `gentle-tabs` | Tabs | cloned from `tabs`; no Files / Changes buttons; + runs `tab.new { argv: ["gentle-shell"] }` |
   | `gentle-chat` | Chat | session reader, markdown, tool / diff / subagent / question cards, composer, `/` menu |
   | `gentle-inspector` | Inspector | draws its own tab strip |

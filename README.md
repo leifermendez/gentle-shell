@@ -379,8 +379,8 @@ To check a download, compare its SHA-256 with `SHA256SUMS` in the same release. 
 
 Gentle Shell Desktop shows your Gentle Shell sessions in [Herdr app](https://herdr.dev): the conversation as a native chat, with Changes, Todo, Agents, Jobs, Review and Session stats beside it, and the real TUI one switch away (`⌘J`). It is Herdr, unchanged, plus Gentle Shell's own mods and layout; the desktop acts with exactly the authority you have in the terminal, and consent is always answered in the terminal.
 
-- **Every session on your machine**, in two sidebar sections: **Herdr** (running in this window, with the Chat | Terminal switch) and **TUI** (running in any other terminal, such as Herdr TUI or Ghostty; you can still write to it from the chat).
-- **Needs you** pinned at the top of the sidebar, with a notification, whenever a session waits for an answer.
+- **Every session on your machine**, under its project in the sidebar: the ones running in this window (with the Chat | Terminal switch) and the TUIs in any other terminal, such as Herdr TUI or Ghostty (you can still write to them from the chat). Each one is a card with its state, what comes next or why it is stuck, and a bar with its todos done / total; finished ones fold away, and tabs filter by state.
+- **Needs you** at the top of the sidebar, with a notification, whenever a session waits for an answer or is blocked: the one stuck longest first, with how long it has waited.
 - **A minimal chat** like the TUI's: every tool, diff or subagent is one line that expands (`⌘O` expands or collapses all).
 - **Plan usage and model profiles**: every usage window the TUI shows, and switching profiles from the header.
 - **Remote machines** from Herdr (**Add machine**), and **light and dark** themes that follow Herdr and the system.

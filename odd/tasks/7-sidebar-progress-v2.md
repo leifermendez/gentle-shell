@@ -23,10 +23,10 @@ Assumptions (marked, from the feed in `docs/desktop-feed.md`): state mapping —
 
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 | S2 S3 S4 S7 S9 | inline | open | thread model `herdr/mods/gentle-spaces/threads.js` + `tests/sidebar-threads.test.ts` |
-| T2 | S1 S5 S6 S8 S9 | inline | open | grouping, filters, folding, inbox order in `threads.js` |
-| T3 | S1–S9 | inline | open | `gentle-spaces` view (tabs, inbox, workspace groups, cards), layout drops the `agents` block |
-| T4 | S9 | inline | open | docs (`herdr/RECIPE.md`, `docs/gentle-shell-desktop.md`) |
+| T1 | S2 S3 S4 S7 S9 | inline | done (5aa0d49a0; Herdr-blocked override in 21a2efbcb) | thread model `herdr/mods/gentle-spaces/threads.js` + `tests/sidebar-threads.test.ts`: RED (module missing) → GREEN 10/10 |
+| T2 | S1 S5 S6 S8 S9 | inline | done (5aa0d49a0) | grouping, filters, folding, inbox order in `threads.js`; same test file |
+| T3 | S1–S9 | inline | done (21a2efbcb) | `gentle-spaces` view, layout drops the `agents` block; `tests/sidebar-spaces-view.test.ts` RED (old view) → GREEN 10/10; `herdr-app check` passed; synthetic isolated capture reviewed |
+| T4 | S9 | inline | done (docs commit) | `herdr/RECIPE.md`, `docs/gentle-shell-desktop.md`, `README.md` |
 
 Route evidence: one dependent behaviour chain in one mod (T2 and T3 build on T1); no Writer-trigger reason (no parallel independent units), so inline.
 
@@ -36,3 +36,6 @@ Route evidence: one dependent behaviour chain in one mod (T2 and T3 build on T1)
 - L2 (2026-12-12, user answer "A" to the gate): "[A] diseño completo: inbox, iconos de estado, ficha de 3 líneas, filtros, plegado y threads bajo cada workspace" with "UI en inglés, threads anidados bajo cada workspace y 8 puntos de etapa ODD".
 - L3: verified from code — `needsYouList` (snapshot.js) already orders by `pendingQuestion.openedAt ?? updatedAt`; `lib/desktop-feed.ts` "scheduling" is the feed write scheduler only.
 - L4: claim — check `free`, assigned `leifermendez`; verify `unrecorded-claim` (CL8) because the fork has no `status:in-progress` label (the workflow never creates labels) → claim gap. Project board: none linked to the repo → gap.
+- L5: verification — focused tests 208/208 (sidebar model + view, manifest, design, lint, mirror, prompt budget), `node scripts/check-types.mjs` no regressions, `herdr-app check herdr/mods/gentle-spaces` passed. Full `pnpm test`: 12539 pass, 15 failures in three files, `installer-posix-bootstrap`, `review-candidate-view` (EACCES on rename in /tmp) and `voice-session`; the same 15 fail on base 803441edd → environmental, not #7.
+- L6: quality — BigO headers equal `measure-bigo` (`threads.js` O(n log n) score 2; `main.js` O(n^2) score 1 from the lexical group × thread walks, linear per thread at runtime). Visual check in an isolated Herdr (`HERDR_APP_HOME` + `HOME` in scratch, synthetic snapshots only) found the four tabs truncated at the 260 px sidebar: tabs now size to their content (`flex_auto`). T3 is ~720 changed lines: one view rewrite with its test, kept whole.
+- L7: Risk: none — the layout change is the requested S9 nesting; shared `tokens.js` / `snapshot.js` unchanged; `gentle-agents` still ships for other layouts.
