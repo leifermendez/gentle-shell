@@ -18,7 +18,7 @@ export const ODD_STAGES = ["authorizing", "exploring", "researching", "deciding"
 
 // Each state's word and the token tone the view paints it with.
 export const STATES = {
-  progress: { word: "In progress", tone: "progress" },
+  progress: { word: "In progress", tone: "info" },
   waiting: { word: "Waiting on you", tone: "warn" },
   blocked: { word: "Blocked", tone: "err" },
   done: { word: "Done", tone: "ok" },
@@ -73,9 +73,11 @@ function sinceOf(feed, stuck) {
 }
 
 // { key, title, feed, herdr, need } → the card. `need` is snapshot.js needsYou(feed) (the reason a
-// stuck thread waits); `herdr` is the Herdr agent status when there is no snapshot.
+// stuck thread waits); `herdr` is the Herdr agent status. Herdr's blocked wins over a snapshot that
+// says nothing (a prompt only its terminal shows), as snapshot.js needsYouList counts it.
 export function threadOf({ key, title, feed = null, herdr = null, need = null }) {
-  const state = feed ? feedState(feed) : HERDR_STATE[herdr] ?? "noplan";
+  const own = feed ? feedState(feed) : HERDR_STATE[herdr] ?? "noplan";
+  const state = herdr === "blocked" && own !== "blocked" ? "waiting" : own;
   const stuck = state === "waiting" || state === "blocked";
   const p = feed?.todo?.progress;
   const total = Number(p?.total) || 0;

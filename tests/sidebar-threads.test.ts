@@ -50,6 +50,14 @@ test("S2: a Herdr agent with no snapshot takes Herdr's status", () => {
 	assert.equal(of("idle"), "noplan");
 });
 
+test("S2: Herdr's blocked wins over a snapshot that says nothing (a prompt only its terminal shows)", () => {
+	const t = threadOf({ key: "k", title: "T", feed: feed({ activity: { state: "working" } }), herdr: "blocked" });
+	assert.equal(t.state, "waiting");
+	assert.equal(t.line, "Waiting for you in its terminal");
+	assert.equal(threadOf({ key: "k", title: "T", feed: feed({ activity: { state: "working" } }), herdr: "working" }).state, "progress");
+	assert.deepEqual(Object.values(STATES as Record<string, { tone: string }>).map((s) => s.tone), ["info", "warn", "err", "ok", "faint"], "token names the view paints with");
+});
+
 // S3: three-line card: title and time, next or why it is stuck, the bar with done / total.
 test("S3: the card carries its title, done / total, and no bar without a plan", () => {
 	const t = threadOf({ key: "k", title: "Issue 852 status", feed: feed({ todo: plan(2, 4) }) });

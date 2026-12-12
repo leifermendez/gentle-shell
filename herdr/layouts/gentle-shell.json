@@ -49,22 +49,11 @@
           "id": "spaces",
           "type": "block",
           "size": {
-            "px": 200.25
-          },
-          "min": 54,
-          "content": {
-            "mod": "gentle-spaces"
-          }
-        },
-        {
-          "id": "agents",
-          "type": "block",
-          "size": {
             "weight": 1
           },
           "min": 60,
           "content": {
-            "mod": "gentle-agents"
+            "mod": "gentle-spaces"
           }
         },
         {

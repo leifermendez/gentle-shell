@@ -1,36 +1,36 @@
-// gentle-spaces: Herdr spaces as the artboard's "Projects" (region 1b,
-// design/herdr-desktop/01-inspector.html `.sb-sec` / `.space`, l.231-240). Cloned from Herdr
-// 0.1.15's `spaces` (mod.clone semantics) and restyled: click selects, drag reorders, right-click
-// opens the space menu, + opens a new space; each row tells its Gentle Shell sessions instead of
-// git (worktree nesting is not in the artboard and was left out; machine groups came back in S14).
+// LAYER: Interface
+// Contains: the sidebar list: tabs, the Needs you inbox, each workspace and its thread cards
+// Rules: draws threads.js cards; reads Herdr and the shared feeds, no read or watch of its own.
+// BigO: O(n^2) score:1
+// keywords: [GentleSpaces, ThreadCard, NeedsYouInbox, WorkspaceGroup]
+// GOAL: Show what needs the person first, then how much each thread has left, per workspace.
 //
-// Row: 22px two-letter avatar, the space name and "<n> sessions · $<live spend>" (or the status),
-// the count of sessions that need you on the right. The block is sized to its rows (see fit()).
-// T11 (S10): every live Gentle Shell session counts, wherever it runs: one outside Herdr app
-// belongs to the space whose folder holds its project (its Git root), and a project no space
-// holds is a row of its own after the spaces (a click shows its newest session everywhere). The
-// count says each kind (snapshot.js SESSION_KINDS): "1 Herdr · 2 TUI · $4.74".
-// S14 (remote machines): once a space or a machine is not this computer (`hc machine ls`, Herdr's
-// `machines()`), the list groups by machine as Herdr's `spaces` does (machines.js): a header per
-// machine with its icon, name and state (ready / loading… / unavailable), + for a new space there
-// (`space.new {machine}`: its tabs and Gentle Shell sessions start on that machine), and a click
-// on an unavailable one opens Settings › Machines (its login guidance). A remote space counts its
-// Gentle Shell sessions from herdr-core ("1 Remote"): their snapshots and spend stay on that
-// machine, so no spend is shown for them. With only this computer, nothing changes.
-// S15 (Needs you): pinned above Projects, only while at least one Gentle Shell session waits for the
-// person (a question, a permission prompt, a consent, a blocker), wherever it runs: one row per
-// session (snapshot.js needsYouList, the one that waited longest first) with its name, what it
-// waits for (Question, Permission, Consent, Blocked), its kind badge (Herdr / TUI / Remote) and the
-// waiting reason; a click shows that session (selectSession). Read from the shared feeds, like the
-// rest of this mod: no timer, watch or read of its own. The notification is the status bar's
-// (gentle-status, the feed leader).
+// gentle-spaces: Herdr spaces as the sidebar's workspaces, each with its threads (#7, design
+// "Barra lateral · progreso v2", odd/tasks/7-sidebar-progress-v2.md). Cloned from Herdr 0.1.15's
+// `spaces` (mod.clone semantics) and restyled: a workspace header selects on click, drag reorders,
+// right-click opens the space menu, + opens a new space; S14's machine groups are kept.
+//
+// From the top: the tabs (All / In progress / Waiting / Done, with counts); the Needs you inbox,
+// only while something waits (every waiting or blocked thread of every workspace, the longest
+// stuck first, with its reason, how long, bold past 30 min, and Reply / Open); then each
+// workspace: a chevron that folds it, its avatar and name, one dot per open state with its count,
+// and its thread cards (threads.js): the state icon, title and time; the next step or why it is
+// stuck; a done / total bar, or "No step list"; the shown thread adds its 8 ODD stage dots. Done
+// threads fold into "N done", which opens them. The tab, folded workspaces and opened "done"
+// rows are kept across restarts.
+// Threads: every Herdr agent of the window (with its snapshot when it runs Gentle Shell), in its
+// space; every Gentle Shell session outside Herdr app (T11), in the space whose folder holds its
+// project, else in a project group of its own. This list replaces the sidebar's separate agents
+// block (S9), so it sets Herdr's agent order (agent.next / agent.prev) to the order shown.
+// Times are minutes: one redraw a minute while a time is shown (herdr/PERF.md, S13).
 
 import { View, div, svg } from "gpui-kit";
 import { v_flex, h_flex } from "gpui-base";
-import { spaces, agents, terminals, machines, run, openOverlay, layout } from "herdr";
-import { tokens, eyebrow, money, kindBadge } from "./tokens.js";
-import { FeedSource, isGentle, followHerdr, selectSession, projectOf, projectName, spaceFor, machineOf, needsYouList, sessionKind, SESSION_KINDS } from "./snapshot.js";
+import { spaces, agents, terminals, machines, run, openOverlay, layout, setAgentOrder } from "herdr";
+import { tokens, eyebrow, money, kindBadge, bar, sessionTitle } from "./tokens.js";
+import { FeedSource, followHerdr, selectSession, projectOf, projectName, spaceFor, machineOf, needsYou, SESSION_KINDS } from "./snapshot.js";
 import { machineGroups, STATE_WORD } from "./machines.js";
+import { threadOf, ago, overdue, counts, dots, inbox, fold, FILTERS, ODD_STAGES, STATES } from "./threads.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -42,15 +42,14 @@ function find(node, id) {
 }
 const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
 
-// Artboard metrics: .sb-sec padding 10 10 6, header 32px button + 6px, .space 6px padding around
-// 19.5px + 17.25px lines (48.75px).
-const PAD_TOP = 10, PAD_BOTTOM = 6, HEADER = 38, ROW = 48.75, MAX_ROWS = 6;
-// A machine header and a machine's "New space there" row (S14).
+// .sb-sec padding 10 10 6; the Projects header (32px button + 6px); a machine header and a
+// machine's "New space there" row (S14); the inbox shows NEED_ROWS rows, then "+N more".
+const PAD_TOP = 10, PAD_BOTTOM = 6, HEADER = 38;
 const MACHINE = 26, EMPTY = 28;
-// The pinned Needs you section (S15): its eyebrow row, its rows (the space row's height), at most
-// NEED_ROWS of them (then one "+N more" line), and the gap before Projects.
-const NEED_HEAD = 26, NEED_ROWS = 4, NEED_MORE = 22, NEED_GAP = 8;
+const NEED_ROWS = 4;
 const MOD = "gentle-spaces";
+const ICON = (name) => `mods/gentle-spaces/icons/${name}.svg`;
+const ACTION = { waiting: "Reply", blocked: "Open" };
 
 // "gentle-pi" → "gp", "herdr-zoo" → "hz", "web" → "we".
 export function initials(name) {
@@ -61,68 +60,227 @@ export function initials(name) {
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // "1 Herdr · 2 TUI": the sessions of each kind, the kind's own word (snapshot.js SESSION_KINDS).
-const kinds = (info) => [[info.herdr, SESSION_KINDS.herdr.label], [info.tui, SESSION_KINDS.tui.label], [info.remote ?? 0, SESSION_KINDS.remote.label]]
+const kinds = (info) => [[info.herdr, SESSION_KINDS.herdr.label], [info.tui, SESSION_KINDS.tui.label], [info.remote, SESSION_KINDS.remote.label]]
   .filter(([n]) => n > 0).map(([n, label]) => `${n} ${label}`).join(" · ");
+
+// pi titles its terminal "π - <folder>"; π is a letter, so it is cut by name first.
+const clean = (s) => sessionTitle(s).replace(/^[^\p{L}\p{N}]+/u, "").trim();
+// A Herdr agent's title (as Herdr's `agents` title()): the Gentle Shell session name, else a tab
+// someone named, else the agent's own terminal title, else the program.
+function agentTitle(a, tab, feed) {
+  if (feed?.identity?.sessionName) return feed.identity.sessionName;
+  if (tab?.named) return tab.name;
+  const live = clean(a.title);
+  const path = /^[~/]|^[A-Za-z]:\\/.test((a.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
+  if (live && live !== a.program?.name && !path && !live.includes("@")) return live;
+  return tab?.name && !/^\d+$/.test(tab.name) ? tab.name : a.program?.name ?? a.address;
+}
+
+// A thread's kind (snapshot.js SESSION_KINDS): a Herdr agent here or on another machine, or a TUI.
+const kindOf = (t) => (!t.agent ? SESSION_KINDS.tui : machineOf(t.agent.address) ? SESSION_KINDS.remote : SESSION_KINDS.herdr);
+
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback; } catch { return fallback; }
+}
 
 export default class GentleSpaces extends View {
   init(_props, cx) {
     this.pressed = null;
     this.over = null;
+    this.filter = load("filter", "all");
+    this.closed = new Set(load("closed", []));
+    this.expanded = new Set(load("expanded", []));
+    this.order = "";
+    this.timed = false;
     this.source = new FeedSource();
     this.source.start(cx);
+    cx.timer.every(60000, (cx) => { if (this.timed) cx.notify(); });
   }
 
-  // Sizes the `spaces` block to the section's natural height (the artboard's sections are not
-  // split by weight: Projects takes its rows, Agents the rest), up to MAX_ROWS rows.
-  // `extra`: the machine headers and empty-machine rows (S14), in px, on top of the rows.
-  fit(rows, extra = 0) {
-    // (extra also carries the Needs you section's height, S15)
-    const want = PAD_TOP + HEADER + Math.min(Math.max(rows, 1), MAX_ROWS) * ROW + extra + PAD_BOTTOM;
-    const node = find(layout(), "spaces");
-    if (node && Math.abs((node.size?.px ?? 0) - want) > 0.5) run("layout.resize", { id: "spaces", px: want });
+  save() {
+    localStorage.setItem("filter", JSON.stringify(this.filter));
+    localStorage.setItem("closed", JSON.stringify([...this.closed]));
+    localStorage.setItem("expanded", JSON.stringify([...this.expanded]));
   }
 
-  // Gentle Shell sessions per space: their count, live spend and how many need you. Sessions
-  // outside Herdr app join the space that holds their project, or a project row of their own
-  // (`extra`, keyed by the project's path, newest session first).
-  sessions(sp) {
-    const terms = new Map(terminals().map((t) => [t.address, t]));
-    const by = {};
-    const extra = new Map();
-    for (const a of agents()) {
-      if (!isGentle(a.app)) continue;
-      const s = (by[a.space] ??= { n: 0, herdr: 0, tui: 0, remote: 0, cost: 0, need: 0 });
-      s.n++;
-      // A terminal on another machine: herdr-core's state only, its snapshot stays there.
-      if (machineOf(a.address)) s.remote++;
-      else s.herdr++;
-      if (a.status === "blocked") s.need++;
-      const feed = this.source.of(terms.get(a.address));
-      s.cost += Number(feed?.cost?.total) || 0;
+  toggle(set, id, cx) {
+    if (set.has(id)) set.delete(id);
+    else set.add(id);
+    this.save();
+    cx.notify();
+  }
+
+  // Every thread, by group: a Herdr space's id, else `project-<path>` for a project no space holds
+  // (newest session first). Herdr agents keep Herdr's order, with the session snapshot.js
+  // allSessions matched to their terminal; kept sub-agents (with a parent) belong to their
+  // parent's tree in the inspector.
+  collect(sp) {
+    const all = terminals();
+    const terms = new Map(all.map((t) => [t.address, t]));
+    const kids = new Set(all.filter((t) => t.parent).map((t) => t.address));
+    const tabs = new Map(sp.flatMap((s) => s.tabs ?? []).map((t) => [t.id, t]));
+    const sessions = this.source.sessions();
+    const hosted = new Map(sessions.filter((s) => s.terminal).map((s) => [s.terminal.address, s]));
+    const by = new Map();
+    const projects = new Map();
+    const add = (id, t) => {
+      const list = by.get(id);
+      if (list) list.push(t);
+      else by.set(id, [t]);
+    };
+    const list = agents().filter((a) => a.pinned || !kids.has(a.address)).sort((x, y) => (x.seq ?? 0) - (y.seq ?? 0));
+    for (const a of list) {
+      const session = hosted.get(a.address) ?? { key: `agent|${a.address}`, feed: null, terminal: terms.get(a.address) ?? null };
+      const feed = session.feed;
+      const t = threadOf({ key: session.key, title: agentTitle(a, tabs.get(a.tab), feed), feed, herdr: a.status, need: feed ? needsYou(feed) : null });
+      add(a.space, { ...t, agent: a, session, cost: Number(feed?.cost?.total) || 0 });
     }
-    for (const s of this.source.sessions()) {
-      if (!s.feed || s.terminal) continue;
+    const outside = sessions.filter((s) => s.feed && !s.terminal)
+      .sort((x, y) => String(y.feed.updatedAt).localeCompare(String(x.feed.updatedAt)));
+    for (const s of outside) {
       const project = projectOf(s.feed);
       const space = spaceFor(project, sp);
-      const need = s.feed.pendingQuestion || s.feed.activity?.state === "blocked" ? 1 : 0;
-      const cost = Number(s.feed.cost?.total) || 0;
-      const row = space ? (by[space.id] ??= { n: 0, herdr: 0, tui: 0, remote: 0, cost: 0, need: 0 }) : extra.get(project) ?? { id: `project-${project}`, name: projectName(project), path: project, n: 0, herdr: 0, tui: 0, cost: 0, need: 0, sessions: [] };
-      row.n++; row.tui++; row.need += need; row.cost += cost;
-      if (!space) { row.sessions.push(s); extra.set(project, row); }
+      const id = space ? space.id : `project-${project}`;
+      if (!space && !projects.has(id)) projects.set(id, { id, name: projectName(project), path: project });
+      const t = threadOf({ key: s.key, title: s.feed.identity?.sessionName || projectName(project) || "Gentle Shell", feed: s.feed, need: needsYou(s.feed) });
+      add(id, { ...t, agent: null, session: s, cost: Number(s.feed.cost?.total) || 0 });
     }
-    return { by, extra: [...extra.values()] };
+    return { by, projects: [...projects.values()] };
   }
 
-  row(c, w, info, on = w.active) {
-    const n = info?.n ?? 0;
-    // A space on another machine: its sessions' spend is in their snapshots there, so none is shown.
-    const small = n === 0
-      ? "No Gentle Shell session"
-      : w.machine ? kinds(info) : `${kinds(info)} · ${money(info.cost)}`; // the artboard's "3 sessions · $4.74 today", per kind (S10): live spend, not a daily total
-    return h_flex().id(`space-${w.id}`).relative().w_full().min_w(0).overflow_hidden().h(ROW).flex_none().p(6).gap(10).items_center().rounded(6).cursor_pointer()
+  // A thread's click: a Herdr agent gets the keyboard on its pane, any other session is shown.
+  open(t) {
+    if (!t.agent) return selectSession(t.session);
+    followHerdr();
+    run("pane.focus", { pane: t.agent.pane });
+  }
+
+  // agent.next / agent.prev follow the list: Herdr's agents in the order shown, set when it changes.
+  follow(ids, by) {
+    const order = ids.flatMap((id) => (by.get(id) ?? []).filter((t) => t.agent).map((t) => t.agent.address));
+    const key = order.join("\n");
+    if (key === this.order) return;
+    this.order = key;
+    setAgentOrder(order);
+  }
+
+  // All / In progress / Waiting / Done, each with its count.
+  tabs(c, n) {
+    return h_flex().id("tabs").flex_none().h(30).p(2).gap(2).mb(8).rounded(8).bg(c.raised)
+      .children(FILTERS.map((f) => {
+        const on = this.filter === f.id;
+        const count = f.id === "all" ? 0 : n[f.id];
+        return h_flex().id(`tab-${f.id}`).flex_auto().min_w(0).h_full().gap(4).px(4).items_center().justify_center().rounded(6).cursor_pointer()
+          .text_size(12).line_height("16px").text_color(on ? c.text : c.muted)
+          .when(on, (el) => el.bg(c.chrome))
+          .hover((s) => s.text_color(c.text))
+          .on_click((_e, cx) => { this.filter = f.id; this.save(); cx.notify(); })
+          .child(div().min_w(0).truncate().child(f.label))
+          .when(count > 0, (el) => el.child(div().id(`tab-count-${f.id}`).flex_none().font_family(c.mono).text_size(11).text_color(c.faint).child(String(count))));
+      }));
+  }
+
+  // One inbox row: the state icon, title and reason; how long (bold past 30 min) and the action.
+  needRow(c, t, now) {
+    const s = STATES[t.state];
+    return h_flex().id(`need-${t.key}`).w_full().min_w(0).flex_none().px(6).py(5).gap(8).items_start().rounded(6).cursor_pointer()
+      .hover((st) => st.bg(c.selected))
+      .tooltip(`${s.word}: ${t.line}`)
+      .on_click(() => this.open(t))
+      .child(svg(ICON(`state-${t.state}`)).size(14).mt(2).flex_none().text_color(c[s.tone]))
+      .child(v_flex().flex_1().min_w(0)
+        .child(div().truncate().text_size(13).line_height("18px").font_weight(500).text_color(c.text).child(t.title))
+        .child(div().truncate().text_size(12).line_height("17.25px").text_color(c.muted).child(t.line)))
+      .child(v_flex().flex_none().items_end()
+        .child(div().font_family(c.mono).text_size(12).line_height("18px").text_color(c[s.tone])
+          .when(overdue(t.since, now), (el) => el.font_weight(700)).child(ago(t.since, now)))
+        .child(div().text_size(12).line_height("17.25px").font_weight(500).text_color(c.text).child(ACTION[t.state])));
+  }
+
+  inbox(c, waits, now) {
+    const more = waits.length - NEED_ROWS;
+    return v_flex().id("needs").flex_none().mb(8).p(4).rounded(8).border(1).border_color(c.warn)
+      .child(h_flex().h(22).flex_none().px(6).items_center().child(eyebrow(c, `Needs you · ${waits.length}`, c.warn)))
+      .children(waits.slice(0, NEED_ROWS).map((t) => this.needRow(c, t, now)))
+      .when(more > 0, (el) => el.child(div().h(22).flex_none().px(6).text_size(12).line_height("17.25px").text_color(c.muted).child(`+${more} more waiting`)));
+  }
+
+  // The 8 ODD stages of the shown thread: done ones green, its own one blue.
+  stages(c, t) {
+    return h_flex().pl(22).h(8).gap(3).items_center()
+      .children(ODD_STAGES.map((name, i) => div().id(`stage-${t.key}-${i}`).h(4).flex_1().rounded(2).tooltip(name)
+        .bg(i < t.stage ? c.ok : i === t.stage ? c.info : c.raised)));
+  }
+
+  // A thread card (threads.js): icon, title, kind badge off Herdr, time; next or why; the bar.
+  card(c, t, on, now) {
+    const s = STATES[t.state];
+    const stuck = t.state === "waiting" || t.state === "blocked";
+    const kind = kindOf(t);
+    return v_flex().id(`thread-${t.key}`).w_full().min_w(0).flex_none().pl(22).pr(6).py(5).gap(2).rounded(6).cursor_pointer()
       .when(on, (el) => el.bg(c.selected))
+      .hover((st) => st.bg(c.selected))
+      .tooltip(`${s.word}${t.line ? ` · ${t.line}` : ""}`)
+      .on_click(() => this.open(t))
+      .child(h_flex().h(19.5).min_w(0).gap(8).items_center()
+        .child(svg(ICON(`state-${t.state}`)).size(14).flex_none().text_color(c[s.tone]))
+        .child(div().flex_1().min_w(0).truncate().text_size(14).line_height("19.5px").text_color(c.text).child(t.title))
+        .when(kind !== SESSION_KINDS.herdr, (el) => el.child(kindBadge(c, kind, MOD, machineOf(t.agent?.address))))
+        .child(div().flex_none().font_family(c.mono).text_size(12).text_color(c[t.tone])
+          .when(stuck && overdue(t.since, now), (el) => el.font_weight(700)).child(ago(t.since, now))))
+      .when(Boolean(t.line), (el) => el.child(div().pl(22).truncate().text_size(12).line_height("17.25px").text_color(stuck ? c[s.tone] : c.muted).child(t.line)))
+      .child(t.bar
+        ? h_flex().pl(22).h(14).gap(8).items_center()
+          .child(bar(c, (t.bar.done / t.bar.total) * 100, s.tone))
+          .child(div().flex_none().font_family(c.mono).text_size(11).text_color(c.muted).child(`${t.bar.done}/${t.bar.total}`))
+        : div().pl(22).text_size(12).line_height("17.25px").text_color(c.faint).child("No step list"))
+      .when(on && t.stage >= 0, (el) => el.child(this.stages(c, t)));
+  }
+
+  // "N done": the folded done threads of a workspace; a click opens or folds them.
+  doneRow(c, gid, n, open) {
+    return h_flex().id(`done-${gid}`).h(24).flex_none().pl(22).pr(6).gap(8).items_center().rounded(6).cursor_pointer()
+      .text_size(12).line_height("17.25px").text_color(c.muted)
+      .hover((s) => s.bg(c.selected).text_color(c.text))
+      .on_click((_e, cx) => this.toggle(this.expanded, gid, cx))
+      .child(svg(ICON("state-done")).size(13).flex_none().text_color(c.ok))
+      .child(div().flex_1().min_w(0).truncate().child(`${n} done`))
+      .child(svg(ICON(open ? "chevron-down" : "chevron-right")).size(12).flex_none());
+  }
+
+  // A workspace header's shared parts: the fold chevron, the avatar, the name and the state dots.
+  headParts(el, c, gid, name, threads, on) {
+    const open = !this.closed.has(gid);
+    return el
+      .when(on, (e) => e.child(div().absolute().left(0).top(0).bottom(0).w(2).bg(c.accent)))
+      .child(div().id(`fold-${gid}`).size(16).flex_none().flex().items_center().justify_center().rounded(4).text_color(c.faint)
+        .hover((s) => s.text_color(c.text))
+        .on_mouse_down("left", (_e, cx) => { cx.stop_propagation(); this.toggle(this.closed, gid, cx); })
+        .child(svg(ICON(open ? "chevron-down" : "chevron-right")).size(12)))
+      .child(div().size(22).flex_none().rounded(6).bg(c.raised).flex().items_center().justify_center()
+        .font_family(c.mono).font_weight(500).text_size(11).line_height("10.5px").text_color(on ? c.accentSoft : c.muted)
+        .child(initials(name)))
+      .child(div().flex_1().min_w(0).truncate().text_size(14).line_height("19.5px").font_weight(500).text_color(c.text).child(name))
+      .children(dots(threads).map(([state, n]) => h_flex().id(`dot-${gid}-${state}`).flex_none().gap(3).items_center()
+        .font_family(c.mono).text_size(11).text_color(c.muted).tooltip(`${n} ${STATES[state].word.toLowerCase()}`)
+        .child(div().size(6).rounded(3).bg(c[STATES[state].tone])).child(String(n))));
+  }
+
+  // The header's tooltip: its sessions per kind and their live spend (none for another machine's).
+  about(threads, remote) {
+    const info = { herdr: 0, tui: 0, remote: 0, cost: 0 };
+    for (const t of threads) { info[kindOf(t).kind]++; info.cost += t.cost; }
+    if (!threads.length) return "No session";
+    return remote ? kinds(info) : `${kinds(info)} · ${money(info.cost)}`;
+  }
+
+  // A Herdr space's header: click selects, drag reorders, right-click opens the space menu.
+  spaceHead(c, w, threads, on) {
+    const el = h_flex().id(`space-${w.id}`).relative().w_full().min_w(0).overflow_hidden().h(32).flex_none().px(6).gap(8).items_center().rounded(6).cursor_pointer()
+      .when(on, (e) => e.bg(c.selected))
       .hover((s) => s.bg(c.selected))
-      .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
+      .tooltip(this.about(threads, Boolean(w.machine)))
+      .when(this.pressed === w.id && this.over !== w.id, (e) => e.opacity(0.5))
       .on_mouse_down("left", () => { this.pressed = w.id; this.over = w.id; })
       .on_mouse_move((_e, cx) => {
         if (this.pressed !== null && this.over !== w.id) { this.over = w.id; cx.notify(); }
@@ -137,37 +295,36 @@ export default class GentleSpaces extends View {
         } else if (from === w.id) { followHerdr(); run("space.select", { id: w.id }); }
         cx.notify();
       })
-      .on_mouse_down("right", () => openOverlay({ mod: "menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } }))
-      // [aria-current] box-shadow: inset 2px 0 0 accent.
-      .when(on, (el) => el.child(div().absolute().left(0).top(0).bottom(0).w(2).bg(c.accent)))
-      .child(div().size(22).flex_none().rounded(6).bg(c.raised).flex().items_center().justify_center()
-        .font_family(c.mono).font_weight(500).text_size(11).line_height("10.5px").text_color(on ? c.accentSoft : c.muted)
-        .child(initials(w.name)))
-      .child(v_flex().flex_1().min_w(0)
-        .child(div().truncate().text_size(14).line_height("19.5px").text_color(c.text).child(w.name))
-        .child(div().truncate().text_size(12).line_height("17.25px").text_color(c.muted).child(small)))
-      .when((info?.need ?? 0) > 0, (el) => el.child(div().flex_none().font_family(c.mono).font_weight(500).text_size(12).line_height("11px").text_color(c.warn)
-        .tooltip(`${plural(info.need, "session")} need${info.need === 1 ? "s" : ""} you`).child(String(info.need))));
+      .on_mouse_down("right", () => openOverlay({ mod: "menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } }));
+    return this.headParts(el, c, w.id, w.name, threads, on);
   }
 
-  // A project no Herdr space holds (T11): the space row's look; a click shows its session that
-  // needs you, else its newest one. It has no space menu and does not reorder.
-  projectRow(c, info, on) {
-    const pick = info.sessions.find((s) => s.feed.pendingQuestion || s.feed.activity?.state === "blocked") ?? info.sessions[0];
-    return h_flex().id(info.id).relative().w_full().min_w(0).overflow_hidden().h(ROW).flex_none().p(6).gap(10).items_center().rounded(6).cursor_pointer()
-      .when(on, (el) => el.bg(c.selected))
+  // A project no Herdr space holds (T11): a click shows its thread that waits, else its newest one.
+  // It has no space menu and does not reorder.
+  projectHead(c, p, threads, on) {
+    const pick = inbox(threads)[0] ?? threads[0];
+    const el = h_flex().id(p.id).relative().w_full().min_w(0).overflow_hidden().h(32).flex_none().px(6).gap(8).items_center().rounded(6).cursor_pointer()
+      .when(on, (e) => e.bg(c.selected))
       .hover((s) => s.bg(c.selected))
-      .tooltip(`${info.path} · runs outside Herdr app`)
-      .on_click(() => selectSession(pick))
-      .when(on, (el) => el.child(div().absolute().left(0).top(0).bottom(0).w(2).bg(c.accent)))
-      .child(div().size(22).flex_none().rounded(6).bg(c.raised).flex().items_center().justify_center()
-        .font_family(c.mono).font_weight(500).text_size(11).line_height("10.5px").text_color(on ? c.accentSoft : c.muted)
-        .child(initials(info.name)))
-      .child(v_flex().flex_1().min_w(0)
-        .child(div().truncate().text_size(14).line_height("19.5px").text_color(c.text).child(info.name))
-        .child(div().truncate().text_size(12).line_height("17.25px").text_color(c.muted).child(`${kinds(info)} · ${money(info.cost)}`)))
-      .when(info.need > 0, (el) => el.child(div().flex_none().font_family(c.mono).font_weight(500).text_size(12).line_height("11px").text_color(c.warn)
-        .tooltip(`${plural(info.need, "session")} need${info.need === 1 ? "s" : ""} you`).child(String(info.need))));
+      .tooltip(`${p.path} · runs outside Herdr app · ${this.about(threads, false)}`)
+      .on_click(() => { if (pick) this.open(pick); });
+    return this.headParts(el, c, p.id, p.name, threads, on);
+  }
+
+  // A workspace: its header and, unless folded, its cards for the tab and its "N done" row. Under
+  // a tab other than All, a workspace with no thread for it is left out.
+  group(c, gid, head, threads, shownKey, now) {
+    const { shown, folded } = fold(threads, this.filter);
+    if (this.filter !== "all" && !shown.length) return [];
+    if (this.closed.has(gid)) return [head];
+    const on = (t) => (shownKey ? t.key === shownKey : Boolean(t.agent?.focused));
+    const open = this.expanded.has(gid);
+    return [
+      head,
+      ...shown.map((t) => this.card(c, t, on(t), now)),
+      ...(folded.length ? [this.doneRow(c, gid, folded.length, open)] : []),
+      ...(open ? folded.map((t) => this.card(c, t, on(t), now)) : []),
+    ];
   }
 
   // A machine's header (S14), Herdr's `spaces` machine header in the section's look: its icon,
@@ -204,96 +361,68 @@ export default class GentleSpaces extends View {
       .when(off, (el) => el.child(g.state === "loading" ? "Loading…" : "Not reachable now"));
   }
 
-  // S15: the pinned Needs you section's height for `n` waiting sessions (0 when none).
-  needHeight(n, collapsed) {
-    if (!n) return 0;
-    if (collapsed) return 26 + NEED_GAP;
-    return NEED_HEAD + Math.min(n, NEED_ROWS) * ROW + (n > NEED_ROWS ? NEED_MORE : 0) + NEED_GAP;
-  }
-
-  // One waiting session: its name and what it waits for, then its kind badge and the reason.
-  needRow(c, w, on) {
-    const s = w.session;
-    const f = s.feed;
-    const kind = sessionKind(s);
-    const machine = machineOf(s.terminal?.address);
-    const name = f?.identity?.sessionName || (f ? projectName(projectOf(f)) : null) || s.terminal?.title || "Gentle Shell";
-    return v_flex().id(`need-${w.key}`).w_full().min_w(0).overflow_hidden().h(ROW).flex_none().p(6).rounded(6).cursor_pointer()
-      .when(on, (el) => el.bg(c.selected))
-      .hover((st) => st.bg(c.selected))
-      .tooltip(`${w.need.word}: ${w.need.reason}`)
-      .on_click(() => selectSession(s))
-      .child(h_flex().h(19.5).min_w(0).overflow_hidden().gap(8).items_center()
-        .child(div().flex_1().min_w(0).truncate().text_size(14).line_height("19.5px").text_color(c.text).child(name))
-        .child(div().flex_none().font_family(c.mono).font_weight(500).text_size(11).line_height("13.5px").text_color(c.warn).child(w.need.word.toUpperCase())))
-      .child(h_flex().h(17.25).gap(6).items_center().min_w(0).overflow_hidden()
-        .child(kindBadge(c, kind, MOD, machine))
-        .child(div().min_w(0).truncate().text_size(12).line_height("17.25px").text_color(c.muted).child(w.need.reason)));
-  }
-
-  needs(c, waits, shownKey, collapsed) {
-    if (collapsed) {
-      return h_flex().w_full().h(26).mb(NEED_GAP).flex_none().justify_center()
-        .child(h_flex().id("needs").w(32).h(26).gap(4).rounded(6).justify_center().items_center().cursor_pointer()
-          .hover((s) => s.bg(c.selected)).tooltip(`${plural(waits.length, "session")} need${waits.length === 1 ? "s" : ""} you`)
-          .on_click(() => selectSession(waits[0].session))
-          .child(div().size(5).rounded(3).bg(c.warn))
-          .child(div().font_family(c.mono).text_size(12).text_color(c.warn).child(String(waits.length))));
-    }
-    const more = waits.length - NEED_ROWS;
-    return v_flex().id("needs").flex_none().mb(NEED_GAP)
-      .child(h_flex().h(NEED_HEAD).flex_none().px(6).pb(6).items_center().justify_between()
-        .child(eyebrow(c, "Needs you", c.warn))
-        .child(div().font_family(c.mono).text_size(12).line_height("17.25px").text_color(c.warn).child(String(waits.length))))
-      .children(waits.slice(0, NEED_ROWS).map((w) => this.needRow(c, w, w.key === shownKey)))
-      .when(more > 0, (el) => el.child(div().h(NEED_MORE).flex_none().px(6).text_size(12).line_height("17.25px").text_color(c.muted)
-        .child(`+${more} more waiting`)));
-  }
-
-  compact(c, w, i, info) {
-    return h_flex().id(`space-${w.id}`).w(32).h(26).rounded(6).justify_center().items_center().cursor_pointer()
-      .when(w.active, (el) => el.bg(c.selected))
-      .hover((s) => s.bg(c.selected))
-      .on_click(() => run("space.select", { id: w.id }))
-      .child(div().text_color(w.active ? c.text : c.muted).child(String(i + 1)))
-      .when((info?.need ?? 0) > 0, (el) => el.child(div().size(5).rounded(3).bg(c.warn)));
+  // The narrow sidebar: a dot and count for the inbox, then one numbered button per space.
+  compact(c, sp, waits, by) {
+    return v_flex().id("root").size_full().min_h(0).bg(c.chrome).font_family(c.sans).text_size(14).pt(PAD_TOP).pb(PAD_BOTTOM).items_center()
+      .when(waits.length > 0, (el) => el.child(h_flex().id("needs").w(32).h(26).mb(8).gap(4).rounded(6).justify_center().items_center().cursor_pointer()
+        .hover((s) => s.bg(c.selected)).tooltip(`${plural(waits.length, "thread")} need${waits.length === 1 ? "s" : ""} you`)
+        .on_click(() => this.open(waits[0]))
+        .child(div().size(5).rounded(3).bg(c.warn))
+        .child(div().font_family(c.mono).text_size(12).text_color(c.warn).child(String(waits.length)))))
+      .child(v_flex().id("space-list").flex_1().min_h(0).overflow_y_scrollbar().items_center()
+        .children(sp.map((w, i) => h_flex().id(`space-${w.id}`).w(32).h(26).rounded(6).justify_center().items_center().cursor_pointer()
+          .when(w.active, (el) => el.bg(c.selected))
+          .hover((s) => s.bg(c.selected))
+          .on_click(() => run("space.select", { id: w.id }))
+          .child(div().text_color(w.active ? c.text : c.muted).child(String(i + 1)))
+          .when(inbox(by.get(w.id) ?? []).length > 0, (el) => el.child(div().size(5).rounded(3).bg(c.warn))))));
   }
 
   render() {
     const c = tokens();
+    const now = Date.now();
     const sp = spaces();
-    const { by: info, extra } = this.sessions(sp);
-    const collapsed = narrow();
+    const { by, projects } = this.collect(sp);
+    const all = [...by.values()].flat();
+    const waits = inbox(all);
+    this.timed = all.some((t) => t.since !== null);
+    this.follow([...sp.map((w) => w.id), ...projects.map((p) => p.id)], by);
+    if (narrow()) return this.compact(c, sp, waits, by);
     // S14: grouped by machine once one is not this computer (machines.js); null keeps the plain list.
     let groups = null;
-    try { groups = collapsed ? null : machineGroups(sp, machines()); } catch { groups = null; }
-    const heads = groups ? groups.length * MACHINE + groups.filter((g) => !g.spaces.length).length * EMPTY : 0;
-    const waits = needsYouList(this.source.sessions());
-    this.fit(sp.length + (collapsed ? 0 : extra.length), heads + this.needHeight(waits.length, collapsed));
-    // The highlighted project is the shown session's (snapshot.js targetSession): a session outside
+    try { groups = machineGroups(sp, machines()); } catch { groups = null; }
+    // The highlighted workspace is the shown session's (snapshot.js targetSession): a session outside
     // Herdr app shows its own project, else Herdr's shown space.
     const shown = this.source.target(this.last);
     if (shown) this.last = shown.key;
+    const shownKey = shown ? shown.key : null;
     const outside = shown && !shown.terminal && shown.feed ? projectOf(shown.feed) : null;
     const outsideSpace = outside ? spaceFor(outside, sp) : null;
     const isOn = (w) => (outside ? outsideSpace?.id === w.id : w.active);
+    const space = (w) => {
+      const threads = by.get(w.id) ?? [];
+      return this.group(c, w.id, this.spaceHead(c, w, threads, isOn(w)), threads, shownKey, now);
+    };
+    const project = (p) => {
+      const threads = by.get(p.id) ?? [];
+      return this.group(c, p.id, this.projectHead(c, p, threads, Boolean(outside) && !outsideSpace && p.path === outside), threads, shownKey, now);
+    };
+    const rows = () => (groups
+      ? groups.flatMap((g) => [this.machineHead(c, g), ...(g.spaces.length ? g.spaces.flatMap(space) : [this.machineEmpty(c, g)]),
+        // Projects no space holds run on this computer: they close its group.
+        ...(g.name === null ? projects.flatMap(project) : [])])
+      : [...sp.flatMap(space), ...projects.flatMap(project)]);
     return v_flex().id("root").size_full().min_h(0).bg(c.chrome).font_family(c.sans).text_size(14)
-      .pt(PAD_TOP).px(collapsed ? 0 : 10).pb(PAD_BOTTOM)
-      .when(waits.length > 0, (el) => el.child(this.needs(c, waits, shown ? shown.key : null, collapsed)))
+      .pt(PAD_TOP).px(10).pb(PAD_BOTTOM)
+      .child(this.tabs(c, counts(all)))
+      .when(waits.length > 0, (el) => el.child(this.inbox(c, waits, now)))
       .child(h_flex().h(HEADER).flex_none().px(6).pb(6).items_center().justify_between()
-        .when(collapsed, (el) => el.px(0).justify_center())
-        .when(!collapsed, (el) => el.child(eyebrow(c, "Projects")))
+        .child(eyebrow(c, "Projects"))
         .child(div().id("space-new").size(32).flex_none().flex().items_center().justify_center().rounded(8).text_color(c.muted)
           .hover((s) => s.bg(c.selected).text_color(c.text)).tooltip("Open a project")
           .on_click(() => run("space.new")).child(svg("mods/gentle-spaces/icons/plus.svg").size(13))))
       .child(v_flex().id("space-list").flex_1().min_h(0).overflow_y_scrollbar()
-        .when(collapsed, (el) => el.items_center())
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; cx.notify(); })
-        .children(groups
-          ? groups.flatMap((g) => [this.machineHead(c, g), ...(g.spaces.length ? g.spaces.map((w) => this.row(c, w, info[w.id], isOn(w))) : [this.machineEmpty(c, g)]),
-            // Projects no space holds run on this computer: they close its group.
-            ...(g.name === null ? extra.map((p) => this.projectRow(c, p, Boolean(outside) && !outsideSpace && p.path === outside)) : [])])
-          : sp.map((w, i) => (collapsed ? this.compact(c, w, i, info[w.id]) : this.row(c, w, info[w.id], isOn(w)))))
-        .children(collapsed || groups ? [] : extra.map((p) => this.projectRow(c, p, Boolean(outside) && !outsideSpace && p.path === outside))));
+        .children(rows()));
   }
 }
